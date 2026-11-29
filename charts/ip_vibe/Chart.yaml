@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ip-vibe
+description: IPVibe 控制台、设备上报与端口转发服务
+type: application
+version: 0.1.0
+appVersion: "v0.1.0"
+home: https://cnb.cool/dtapp/ip_vibe
+sources:
+  - https://cnb.cool/dtapp/ip_vibe
+  - https://github.com/dtapps/ip_vibe

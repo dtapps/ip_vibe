@@ -74,6 +74,7 @@ YAML_TARGETS=(
   ".github"
   ".workflow"
   "cmd"
+  "charts"
   ".cnb.yml"
   ".golangci.yml"
   ".goreleaser.yaml"

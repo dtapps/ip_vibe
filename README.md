@@ -142,7 +142,27 @@ docker compose up -d
 >
 > 版本号规则：`v1.2.3` 为正式版（推送 `:v1.2.3` 与 `:latest`，Release 不勾选 prerelease）；`v1.2.3-rc.1`、`v1.2.3-beta.1`、`v1.2.3-alpha.1`、`v1.2.3-nightly.20260101` 为预发布（只推送对应版本标签，不覆盖 `:latest`，Release 勾选 prerelease）；填 `nightly` 会自动推导成 `<最近正式版 +1 补丁>-nightly.<UTC 日期>`（GitHub Release / Build Image 每天 UTC 00:00，CNB Release / Build Image 每天北京时间 00:00；各平台只保留最近 3 个 nightly Release）。
 >
-> GitHub Actions 侧同一套规则：`Release` 工作流用 GoReleaser 产出全平台压缩包并发布 GitHub Release，`Build Image` 工作流把镜像推到 `ghcr.io/dtapps/ip_vibe/{backend,reporter,forwarder}`。两者都支持手动触发与每天 UTC 00:00（北京时间 08:00）的定时触发（定时等价于填 `nightly`），完成后会通过 ServerChan3（方糖）推一条通知。CNB Release 与 Build Image 独立运行，均支持手动触发与每天北京时间 00:00 的定时任务。
+> GitHub Actions 侧同一套规则：`Release` 工作流用 GoReleaser 产出全平台压缩包并发布 GitHub Release，`Build Image` 工作流只构建 Linux 产物并把镜像推到 `ghcr.io/dtapps/ip_vibe/{backend,reporter,forwarder}`。两者都支持手动触发与每天 UTC 00:00（北京时间 08:00）的定时触发（定时等价于填 `nightly`），完成后会通过 ServerChan3（方糖）推一条通知。CNB Release 与 Build Image 独立运行，均支持手动触发与每天北京时间 00:00 的定时任务。
+
+### OCI 与 Helm 制品
+
+OCI 通用文件制品与 Helm Chart 分别由独立的 `build-oci.yml`、`build-helm.yml` 发布，支持手动触发和每日 nightly。OCI 按 backend、reporter、forwarder 拆成三个独立制品，每个制品包含该服务的 Linux amd64/arm64 压缩包、Linux 系统包和 `SHA256SUMS`；正式版同时推 `latest`，预发布只推版本标签。Helm Chart 的版本与发布版本一致，默认镜像标签取 Chart 的 `appVersion`。
+
+```bash
+# GitHub：拉取通用 OCI 制品或 Helm Chart
+for service in backend reporter forwarder; do
+  oras pull "ghcr.io/dtapps/ip_vibe/artifacts/${service}:v1.2.3"
+done
+helm pull oci://ghcr.io/dtapps/ip_vibe/charts --version 1.2.3
+
+# CNB：拉取通用 OCI 制品或安装 Helm Chart
+for service in backend reporter forwarder; do
+  oras pull "oci.cnb.cool/dtapp/ip_vibe/${service}:v1.2.3"
+done
+helm upgrade --install ip-vibe oci://helm.cnb.cool/dtapp/ip_vibe/ip-vibe --version 1.2.3
+```
+
+Chart 在同一个单实例 Pod 中运行 backend / reporter / forwarder，默认使用持久卷保存 SQLite 数据与日志；GitHub 发布的 Chart 默认使用 GHCR 镜像，CNB 发布的 Chart 默认使用 CNB 镜像。默认启用 `hostNetwork`，以便 forwarder 在节点上监听动态转发端口，安装前需确保节点 8080 及转发端口空闲；不需要转发时可将 `hostNetwork` 设为 `false`。
 
 ### 本地开发
 
@@ -244,6 +264,8 @@ make dev_forwarder     # 启动端口转发端
 
 make build-frontend    # 构建前端静态资源
 make build-all         # 交叉编译 6 个平台（含 UPX 压缩与打包）
+make goreleaser-release       # 六平台发布产物
+make goreleaser-linux-release # 仅 Linux amd64/arm64（镜像与 OCI）
 make clean             # 清理 bin/
 
 make generate          # 重新生成 Swagger 与 gRPC 代码
@@ -257,7 +279,7 @@ make format            # 格式化 Go / 前端 / YAML / JSON / SQL / Shell / Mar
 
 构建产物命名：`{backend|reporter|forwarder}-{os}-{arch}[.exe]`，输出到 `bin/`；版本号、Git Commit、构建时间通过 ldflags 注入 `internal/global`。
 
-发布用的全平台产物由 GoReleaser 生成在 `dist/`（`make goreleaser-snapshot` / `make goreleaser-release`）：压缩包命名同上，另带 Linux 系统包 `deb` / `rpm` / `apk` / `pkg.tar.zst`（包名 `backend` / `reporter` / `forwarder`，二进制装在 `/usr/bin`），以及 `SHA256SUMS`。本地非 CI 环境跑 `make goreleaser-snapshot` 只编当前平台（`goreleaser build --single-target`，不生成压缩包与系统包）；要本地出全平台产物用 `CI=true make goreleaser-snapshot`。
+发布用的全平台产物由 GoReleaser 生成在 `dist/`（`make goreleaser-release`；本地无 tag 时用 `make goreleaser-snapshot`）：压缩包命名同上，另带 Linux 系统包 `deb` / `rpm` / `apk` / `pkg.tar.zst`（包名 `backend` / `reporter` / `forwarder`，二进制装在 `/usr/bin`），以及 `SHA256SUMS`。镜像与 OCI 使用 `make goreleaser-linux-release`，只编 Linux amd64/arm64。本地非 CI 环境跑 `make goreleaser-snapshot` 只编当前平台（`goreleaser build --single-target`，不生成压缩包与系统包）；要本地出全平台产物用 `CI=true make goreleaser-snapshot`。
 
 ---
 
@@ -265,13 +287,13 @@ make format            # 格式化 Go / 前端 / YAML / JSON / SQL / Shell / Mar
 
 更多细节见 `docs/` 下的专题文档：
 
-| 文档                                    | 内容                                                                                 |
-|-----------------------------------------|--------------------------------------------------------------------------------------|
-| [架构与模块设计](docs/architecture.md)  | 系统概览、代码分层、数据层、核心业务链路、调度与厂商适配、扩展指南                   |
-| [CI/CD 流水线](docs/ci-cd.md)           | CNB 与 GitHub Actions 全部工作流、版本号规则、发布与镜像构建流程、覆盖率分工、已知坑 |
-| [CI 基础镜像](docs/ci-image.md)         | GitHub / CNB 统一 CI 镜像的使用口径与流水线配置注意事项                              |
-| [Go 覆盖率实现](docs/coverage-go.md)    | Go 单测覆盖率上报与红线门禁方案（可复用到其他项目的实现文案）                        |
-| [前端覆盖率实现](docs/coverage-node.md) | 前端（原生 JS）单测覆盖率方案：Node 内置 test runner + c8                            |
+| 文档                                    | 内容                                                                                        |
+|-----------------------------------------|---------------------------------------------------------------------------------------------|
+| [架构与模块设计](docs/architecture.md)  | 系统概览、代码分层、数据层、核心业务链路、调度与厂商适配、扩展指南                          |
+| [CI/CD 流水线](docs/ci-cd.md)           | CNB 与 GitHub Actions 全部工作流、版本号规则、发布、镜像、OCI/Helm 制品、覆盖率分工、已知坑 |
+| [CI 基础镜像](docs/ci-image.md)         | GitHub / CNB 统一 CI 镜像的使用口径与流水线配置注意事项                                     |
+| [Go 覆盖率实现](docs/coverage-go.md)    | Go 单测覆盖率上报与红线门禁方案（可复用到其他项目的实现文案）                               |
+| [前端覆盖率实现](docs/coverage-node.md) | 前端（原生 JS）单测覆盖率方案：Node 内置 test runner + c8                                   |
 
 ---
 

@@ -1,0 +1,39 @@
+image:
+  repository: docker.cnb.cool/dtapp/ip_vibe
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+hostNetwork: true
+
+backend:
+  service:
+    type: ClusterIP
+    port: 8080
+  env:
+    - name: SERVER_ADDR
+      value: 0.0.0.0:8080
+  resources: {}
+
+reporter:
+  enabled: true
+  backendEndpoint: ""
+  env: []
+  resources: {}
+
+forwarder:
+  enabled: true
+  backendEndpoint: ""
+  env: []
+  resources: {}
+
+persistence:
+  enabled: true
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 1Gi
+
+hostMachineId:
+  enabled: true

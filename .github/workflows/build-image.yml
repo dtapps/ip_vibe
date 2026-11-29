@@ -197,14 +197,12 @@ jobs:
         run: make deps-node
 
       # goreleaser 的 before hook 会先执行 make build-frontend（go:embed 顺序不能反），
-      # 再按 .goreleaser.yaml 编译全矩阵；镜像只取其中的 linux/amd64 二进制。
-      # GOOS=linux 仅作显式声明：GoReleaser 的编译矩阵由配置文件决定，不读 GOOS。
+      # Linux-only 目标只编译 amd64/arm64，不为镜像额外编译 Windows/macOS。
       - name: 构建产物（goreleaser）
         shell: bash
         env:
-          GOOS: linux
           VERSION: ${{ steps.gen.outputs.version }}
-        run: VERSION="${VERSION}" GORELEASER_CURRENT_TAG="${VERSION}" make goreleaser-release
+        run: VERSION="${VERSION}" GORELEASER_CURRENT_TAG="${VERSION}" make goreleaser-linux-release
 
       # 镜像要用的三个二进制在这里就验齐：缺文件不必等 artifact 上传/下载、
       # image job 起来之后再失败。原来的位置在 image job 下载产物之后，白跑一趟。

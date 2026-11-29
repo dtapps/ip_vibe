@@ -1,12 +1,14 @@
 # CNB 流水线总入口：只负责聚合各工作流文件。
 #
-# 发布（Release）与镜像构建（Build Image）配置分别拆到 .cnb/workflows/ 下，便于复用；
+# 发布（Release）、镜像构建（Build Image）、OCI 与 Helm 制品配置分别拆到 .cnb/workflows/ 下，便于复用；
 # master 下均包含北京时间 00:00 的 nightly 定时触发，手动触发定义在各自工作流中。
 # 注意：CNB 的 include 不支持跨文件使用 YAML 锚点（& / *），各工作流通过顶层伪键定义 job 锚点，
 # 再由同文件内的事件入口引用；锚点定义与对应事件的引用不能跨 include 文件。
 include:
   - .cnb/workflows/announcement-cleanup.yml
   - .cnb/workflows/build-image.yml
+  - .cnb/workflows/build-oci.yml
+  - .cnb/workflows/build-helm.yml
   - .cnb/workflows/pull-coverage.yml
   - .cnb/workflows/push-coverage.yml
   - .cnb/workflows/push.yml

@@ -10,12 +10,14 @@
 - [2. 版本号规则](#2-版本号规则)
 - [3. 发布二进制包（Release）](#3-发布二进制包release)
 - [4. 构建运行镜像（Build Image）](#4-构建运行镜像build-image)
-- [5. 日常检查（Push / PR）](#5-日常检查push--pr)
-- [6. 测试覆盖率](#6-测试覆盖率)
-- [7. CI 基础镜像](#7-ci-基础镜像)
-- [8. CNB 侧其它自动化](#8-cnb-侧其它自动化)
-- [9. 凭证与外部依赖](#9-凭证与外部依赖)
-- [10. 已知坑（改流水线前先看）](#10-已知坑改流水线前先看)
+- [5. 发布通用 OCI 制品（Build OCI Artifact）](#5-发布通用-oci-制品build-oci-artifact)
+- [6. 发布 Helm Chart（Build Helm Chart）](#6-发布-helm-chartbuild-helm-chart)
+- [7. 日常检查（Push / PR）](#7-日常检查push--pr)
+- [8. 测试覆盖率](#8-测试覆盖率)
+- [9. CI 基础镜像](#9-ci-基础镜像)
+- [10. CNB 侧其它自动化](#10-cnb-侧其它自动化)
+- [11. 凭证与外部依赖](#11-凭证与外部依赖)
+- [12. 已知坑（改流水线前先看）](#12-已知坑改流水线前先看)
 
 ---
 
@@ -25,42 +27,46 @@
 
 ### 1.1 GitHub Actions（`.github/workflows/`）
 
-| 工作流      | 文件              | 触发                         | 作用                                                         |
-|-------------|-------------------|------------------------------|--------------------------------------------------------------|
-| PushRequest | `push.yml`        | push / PR（所有分支）        | `make deps → format → check`，质量门禁                       |
-| Coverage    | `coverage.yml`    | push / PR                    | Go + Node 覆盖率与 JUnit 测试报告上传 Codecov                |
-| Coveralls   | `coveralls.yml`   | push / PR                    | 同口径覆盖率以 lcov 上传 Coveralls（独立工作流）             |
-| Build Image | `build-image.yml` | 手动（输入版本号）+ 每天定时 | linux/amd64 二进制 → 三服务运行镜像推 GHCR → 同步 CNB → 通知 |
-| Release     | `release.yml`     | 手动（输入版本号）+ 每天定时 | GoReleaser 全平台压缩包 + Linux 系统包并发布 GitHub Release  |
+| 工作流      | 文件              | 触发                         | 作用                                                          |
+|-------------|-------------------|------------------------------|---------------------------------------------------------------|
+| PushRequest | `push.yml`        | push / PR（所有分支）        | `make deps → format → check`，质量门禁                        |
+| Coverage    | `coverage.yml`    | push / PR                    | Go + Node 覆盖率与 JUnit 测试报告上传 Codecov                 |
+| Coveralls   | `coveralls.yml`   | push / PR                    | 同口径覆盖率以 lcov 上传 Coveralls（独立工作流）              |
+| Build Image | `build-image.yml` | 手动（输入版本号）+ 每天定时 | linux/amd64 二进制 → 三服务运行镜像推 GHCR → 通知             |
+| Build OCI   | `build-oci.yml`   | 手动（输入版本号）+ 每天定时 | 按服务拆分 Linux 压缩包、系统包与 `SHA256SUMS` → ORAS 推 GHCR |
+| Build Helm  | `build-helm.yml`  | 手动（输入版本号）+ 每天定时 | `charts/ip_vibe` lint / package / push 到 GHCR OCI Chart 仓库 |
+| Release     | `release.yml`     | 手动（输入版本号）+ 每天定时 | GoReleaser 全平台压缩包 + Linux 系统包并发布 GitHub Release   |
 
 另有 Dependabot（配置在 `.github/dependabot.yml`，不在 workflows 目录）：每日检查三类依赖并自动提升级 PR（label `dependencies`）——Go 模块（根 `go.mod`）、前端 npm（`cmd/frontend`）、GitHub Actions 用到的第三方 action 版本。
 
 ### 1.2 CNB（`.cnb/workflows/`，经根目录 `.cnb.yml` include）
 
-| 工作流               | 触发                                             | 作用                                                        |
-|----------------------|--------------------------------------------------|-------------------------------------------------------------|
-| `push.yml`           | push                                             | deps → format → check                                       |
-| `push-coverage.yml`  | push                                             | Go + Node 覆盖率上报（全量红线）                            |
-| `pull-coverage.yml`  | pull_request                                     | 覆盖率增量红线（diffLines）                                 |
-| `code-review.yml`    | pull_request                                     | AI 代码评审，结果评论到 PR                                  |
-| `cnb-sechook.yml`    | pull_request                                     | 敏感信息 / 代码扫描统计                                     |
-| `sca.yml`            | push（全量）、pull_request.target（增量）        | 组件漏洞扫描、License 扫描、SBOM                            |
-| `build-image.yml`    | 分支按钮「打包 Docker 镜像」+ 每天北京时间 00:00 | 三服务镜像推 CNB 制品库                                     |
-| `release.yml`        | 分支按钮「打包 Go 项目」+ 每天北京时间 00:00     | GoReleaser 全平台压缩包 + Linux 系统包 + CNB Release + 附件 |
-| `codewiki.yml`       | tag_push                                         | 生成 Code Wiki                                              |
-| `knowledge-base.yml` | push、issue.open、issue.comment                  | `docs/**.md` 索引入知识库 + Issue 同步                      |
+| 工作流               | 触发                                             | 作用                                                                |
+|----------------------|--------------------------------------------------|---------------------------------------------------------------------|
+| `push.yml`           | push                                             | deps → format → check                                               |
+| `push-coverage.yml`  | push                                             | Go + Node 覆盖率上报（全量红线）                                    |
+| `pull-coverage.yml`  | pull_request                                     | 覆盖率增量红线（diffLines）                                         |
+| `code-review.yml`    | pull_request                                     | AI 代码评审，结果评论到 PR                                          |
+| `cnb-sechook.yml`    | pull_request                                     | 敏感信息 / 代码扫描统计                                             |
+| `sca.yml`            | push（全量）、pull_request.target（增量）        | 组件漏洞扫描、License 扫描、SBOM                                    |
+| `build-image.yml`    | 分支按钮「打包 Docker 镜像」+ 每天北京时间 00:00 | 三服务镜像推 CNB 制品库                                             |
+| `build-oci.yml`      | 分支按钮「发布 OCI 制品」+ 每天北京时间 00:00    | 按服务拆分 Linux 压缩包、系统包与 `SHA256SUMS` → ORAS 推 OCI 制品库 |
+| `build-helm.yml`     | 分支按钮「发布 Helm Chart」+ 每天北京时间 00:00  | `charts/ip_vibe` lint / package / push 到 CNB OCI Chart 仓库        |
+| `release.yml`        | 分支按钮「打包 Go 项目」+ 每天北京时间 00:00     | GoReleaser 全平台压缩包 + Linux 系统包 + CNB Release + 附件         |
+| `codewiki.yml`       | tag_push                                         | 生成 Code Wiki                                                      |
+| `knowledge-base.yml` | push、issue.open、issue.comment                  | `docs/**.md` 索引入知识库 + Issue 同步                              |
 
-CNB 的手动发布与镜像构建按钮定义在 `.cnb/web_trigger.yml`（权限 owner / master / developer，输入版本号）。
+CNB 的手动发布、镜像与制品按钮定义在 `.cnb/web_trigger.yml`（权限 owner / master / developer，输入版本号）。
 
-CNB 侧的 `build-image.yml` 有两个事件：页面按钮触发（`web_trigger_build_docker_image`）与每天北京时间 00:00 的定时触发（`crontab: 0 0 * * *`），两套事件共用同一份 stage（YAML 锚点）。`release.yml` 使用页面按钮触发（`web_trigger_release`）与同一时刻的定时触发，两个工作流的定时事件未传 `version` 时都默认构建 `nightly`；GitHub 不再通过 API 触发 CNB 镜像构建。
+CNB 侧的 `build-image.yml`、`build-oci.yml`、`build-helm.yml` 与 `release.yml` 各有两个事件：页面按钮触发与每天北京时间 00:00 的定时触发，同一工作流的两套事件通过 YAML 锚点复用 stage；定时事件未传 `version` 时默认构建 `nightly`。GitHub 对应工作流不再通过 API 触发 CNB。
 
 ---
 
 ## 2. 版本号规则
 
-四条发布 / 打包流水线（`release.yml` 与 `build-image.yml`）都在构建前完成版本门禁：GitHub 用 `dtapps/release-version-action@main` 在独立 `version-gate` job 解析版本并校验 Tag，CNB 用 `docker.cnb.cool/dtapp/plugins/release-version:latest` 在独立门禁流水线做同样的事，并通过 `cnb:resolve` / `cnb:await` 放行后续构建。[scripts/ci/resolve-prerelease.sh](../scripts/ci/resolve-prerelease.sh) 仅供本地自检与历史兼容，流水线不再 source。规则：
+四类发布 / 打包工作流（两平台各一份）（`release.yml`、`build-image.yml`、`build-oci.yml` 与 `build-helm.yml`）都在构建前完成版本门禁：GitHub 用 `dtapps/release-version-action@main` 在独立 `version-gate` job 解析版本并校验 Tag，CNB 用 `docker.cnb.cool/dtapp/plugins/release-version:latest` 在独立门禁流水线做同样的事，并通过 `cnb:resolve` / `cnb:await` 放行后续构建。[scripts/ci/resolve-prerelease.sh](../scripts/ci/resolve-prerelease.sh) 仅供本地自检与历史兼容，流水线不再 source。规则：
 
-| 输入                      | 归一化 TAG                | 类型              | 镜像标签                              | Release         |
+| 输入                      | 归一化 TAG                | 类型              | 镜像 / OCI 标签                       | Release         |
 |---------------------------|---------------------------|-------------------|---------------------------------------|-----------------|
 | `1.2.3` / `v1.2.3`        | `v1.2.3`                  | 正式版            | 推 `:v1.2.3` 并覆盖 `:latest`         | 不勾 prerelease |
 | `v1.2.3-rc.1`             | `v1.2.3-rc.1`             | 预发布（rc）      | 只推 `:v1.2.3-rc.1`，不动 `:latest`   | 勾 prerelease   |
@@ -76,7 +82,7 @@ CNB 侧的 `build-image.yml` 有两个事件：页面按钮触发（`web_trigger
 - `nightly` 是独立渠道：`v1.2.3-nightly.20260101` 勾 prerelease、不覆盖 `:latest`，changelog 只跟 nightly 的 tag 对比，不会跨到 rc / beta / alpha。
 - **`nightly` 关键字不是版本号**（定时任务的默认值，手动填也可）：自动展开成 `<最近版本 tag + 1 个补丁>-nightly.<UTC 日期>`，例如最近正式版 `v0.2.7` → `v0.2.8-nightly.20261114`。基版本必须**高于**已发布的 tag：semver 里 `1.2.3-nightly.X < 1.2.3`，拿原版本号做基版本会让更新器误提示「升级到旧正式版」。优先取正式版；没有正式版时取已有预发布 tag 的基版本（只有 `v0.0.75-rc.3` → `v0.0.76-nightly.<日期>`），一个 tag 都没有才回退 `0.0.0`。每天一个 tag，各平台只保留最近 3 个 nightly Release。
 - 输入自动补 `v` 前缀、去空白字符；空输入直接报错（历史上空输入会打出 `:v` 这种非法标签）。
-- 预发布的核心目的：镜像不覆盖 `:latest`、Release 标记 prerelease，未经充分验证的版本不会推给线上用户。
+- 预发布的核心目的：镜像与通用 OCI 制品不覆盖 `:latest`、Release 标记 prerelease，未经充分验证的版本不会推给线上用户。Helm Chart 没有 `latest` 标签语义，只按 Chart 版本发布。
 
 脚本仍带自检（流水线已不再 source，改动后单独验证即可）：
 
@@ -100,7 +106,7 @@ bash scripts/ci/resolve-prerelease.sh --self-test
 
 系统包（由 nFPM 生成）只覆盖 linux/amd64 与 linux/arm64：`.deb`（Debian/Ubuntu）、`.rpm`（Fedora/RHEL/openSUSE）、`.apk`（Alpine）、`.pkg.tar.zst`（Arch Linux）。包名与二进制名一致（`backend` / `reporter` / `forwarder`），直接装在 `/usr/bin`；预发布版本的 `-rc/-beta/-nightly` 后缀由 nFPM 拆成 pre-release（deb/rpm 用 `~`、apk 用 `_`）。
 
-命名 `{service}-{os}-{arch}[.exe]`。版本号、Git Commit、构建时间通过 ldflags 注入 `vibe_ip/internal/global`；构建走 GoReleaser（`.goreleaser.yaml`，`CGO_ENABLED=0` 静态链接、`-trimpath`、`-buildvcs=false`），`make goreleaser-release` 产出 `dist/`；本地无 tag 时用 `make goreleaser-snapshot`。本地（非 `CI=true`）快照走 `goreleaser build --single-target`（该参数只有 `build` 有，`release` 不支持），只编当前平台、不出压缩包与系统包；要本地出全平台产物用 `CI=true make goreleaser-snapshot`。前置的前端构建由 GoReleaser 的 `before` hook 调用 `make build-frontend` 完成（go:embed 顺序不能反）。
+命名 `{service}-{os}-{arch}[.exe]`。版本号、Git Commit、构建时间通过 ldflags 注入 `vibe_ip/internal/global`；构建走 GoReleaser（`.goreleaser.yaml`，`CGO_ENABLED=0` 静态链接、`-trimpath`、`-buildvcs=false`），`make goreleaser-release` 产出全平台 `dist/`；镜像与 OCI 用 `make goreleaser-linux-release`，只编 Linux amd64/arm64。本地无 tag 时用 `make goreleaser-snapshot`。本地（非 `CI=true`）快照走 `goreleaser build --single-target`（该参数只有 `build` 有，`release` 不支持），只编当前平台、不出压缩包与系统包；要本地出全平台产物用 `CI=true make goreleaser-snapshot`。前置的前端构建由 GoReleaser 的 `before` hook 调用 `make build-frontend` 完成（go:embed 顺序不能反）。
 
 ### 3.1 GitHub（`release.yml`：手动 workflow_dispatch + 每天定时）
 
@@ -172,13 +178,15 @@ CNB 的 crontab 使用 Asia/Shanghai，因此 `0 0 * * *` 就是北京时间 00:
 
 ### 3.4 发版前的三道校验
 
-四条发布 / 打包流水线都在**构建之前**完成校验：GitHub 的 `release.yml` / `build-image.yml` 在宿主机 **version-gate** job 中由 Action 执行；CNB 的 `release.yml` / `build-image.yml` 在独立的「版本门禁」流水线中由插件执行，校验通过后 `cnb:resolve` 通知，业务流水线 `cnb:await` 收到才继续。门禁失败时后续构建 / 打包 / 部署全部不运行。以下问题会让发布失败：
+四类发布 / 打包工作流（两平台各一份）都在**构建之前**完成校验：GitHub 的 `release.yml` / `build-image.yml` / `build-oci.yml` / `build-helm.yml` 在宿主机 **version-gate** job 中由 Action 执行；CNB 的四个同名工作流在独立的「版本门禁」流水线中由插件执行，校验通过后 `cnb:resolve` 通知，业务流水线 `cnb:await` 收到才继续。门禁失败时后续构建 / 打包 / 部署全部不运行。以下问题会让发布失败：
 
 1. **本地 Git 状态读取失败** → 无法可靠判断 Tag 与 HEAD → 直接失败；
 2. **tag 已存在** → 重跑会把 tag 挪到新提交上，历史 Release 的对比基准跟着变 → 直接失败；
 3. **正式版比已有正式版旧** → 正文里的 diff 是反的 → 直接失败。
 
-**nightly 是唯一例外**：夜间构建按天发布同一个 tag，同一天重跑/补发必须能覆盖，所以 `*-nightly.*` 放行「tag 已存在」，改为在发布前删掉同名 Release + tag 再重建（GitHub 用 `gh release delete --cleanup-tag`，CNB 用 Open API 分别删 Release 与 tag）。正式版 / rc / beta / alpha 仍然一律拒绝重发。
+**nightly 是唯一例外**：夜间构建按天使用同一个 tag，同一天重跑/补发必须能覆盖，所以 `*-nightly.*` 放行「tag 已存在」。Release 仍先在发布前删掉同名 Release + tag 再重建（GitHub 用 `gh release delete --cleanup-tag`，CNB 用 Open API 分别删 Release 与 tag）；通用 OCI 与 Helm Chart 直接覆盖同版本制品标签，不删除 Git Tag。正式版 / rc / beta / alpha 仍然一律拒绝重发。
+
+OCI 文件制品与 OCI Chart 都直接以版本号作为 registry tag，不接受 SemVer build metadata 的 `+`；对应工作流会在构建或推送前明确拒绝这类版本。
 
 ### 3.5 正文渲染：`render-release-body.sh`
 
@@ -217,7 +225,7 @@ GitHub 与 CNB 的镜像构建都不提供 `commit` 输入，固定使用触发�
 job 分四段，其余 job 均显式 `needs: version-gate`：
 
 1. **version-gate**（宿主机，`runs-on: ubuntu-26.04`，`permissions: contents: read`）：`fetch-depth: 0` 拉全量 tag 历史 → `dtapps/release-version-action@main` 归一化版本号、推导 nightly 并校验 Tag；`nightly_fallback: prerelease_bump`。
-2. **binaries**（容器 job）：读取 `version-gate` 输出 → 输出 TAG / 是否预发布 / commit / 构建时间 → 三类缓存 → `make deps-go` / `make deps-node` → **`make goreleaser-release`**（GoReleaser 的 before hook 先 `make build-frontend`；镜像只取 `dist/<服务>_linux_amd64_v1/` 下的 linux/amd64 二进制）→ **校验三个镜像二进制都在**（前移到上传 artifact 之前，缺文件就地失败）→ 上传 artifact。
+2. **binaries**（容器 job）：读取 `version-gate` 输出 → 输出 TAG / 是否预发布 / commit / 构建时间 → 三类缓存 → `make deps-go` / `make deps-node` → **`make goreleaser-linux-release`**（GoReleaser 的 before hook 先 `make build-frontend`；只编 Linux amd64/arm64，镜像取 `dist/<服务>_linux_amd64_v1/` 下的 linux/amd64 二进制）→ **校验三个镜像二进制都在**（前移到上传 artifact 之前，缺文件就地失败）→ 上传 artifact。
 3. **image**（普通 runner——容器 job 里没有 docker daemon）：下载 artifact → 三个服务的镜像标签一次性算好写入 `$GITHUB_ENV`（避免三个 build 步骤各写一遍「有后缀就不推 latest」的条件表达式，三处写不一致）→ buildx 构建推送（gha cache 按服务分 scope）。标签同时写入 `$GITHUB_OUTPUT` 供 `notify` job 展示。
 4. **notify**：ServerChan3（方糖）推送「镜像构建完成」通知，含 GHCR 镜像标签与 CNB 镜像地址；需 secret `SERVERCHAN_SENDKEY`。
 
@@ -236,11 +244,55 @@ job 分四段，其余 job 均显式 `needs: version-gate`：
 
 CNB 的镜像构建与 Release 发布都在北京时间 00:00 触发，使用同一个 nightly 版本号；两条流水线互不等待，构建结果分别收敛。
 
-版本门禁流水线用 `release-version` 插件 `parse` + `validate`，通过后 `cnb:resolve`（key `build-image-version-gate`，data 传 tag / prerelease / validated）通知；打包流水线用 `cnb:await` 等同一个 key 并把 data 映射回环境变量，随后计算镜像标签 → `make deps-go` / `deps-node` / `goreleaser-release`（before hook 负责 `build-frontend`，镜像取 `dist/<服务>_linux_amd64_v1/` 的 linux/amd64 二进制）→ `docker login`（CNB 内置 token）→ 三个 `docker build` + `docker push`；预发布版本跳过 latest 标签推送。
+版本门禁流水线用 `release-version` 插件 `parse` + `validate`，通过后 `cnb:resolve`（key `build-image-version-gate`，data 传 tag / prerelease / validated）通知；打包流水线用 `cnb:await` 等同一个 key 并把 data 映射回环境变量，随后计算镜像标签 → `make deps-go` / `deps-node` / `goreleaser-linux-release`（before hook 负责 `build-frontend`，只编 Linux amd64/arm64，镜像取 `dist/<服务>_linux_amd64_v1/` 的 linux/amd64 二进制）→ `docker login`（CNB 内置 token）→ 三个 `docker build` + `docker push`；预发布版本跳过 latest 标签推送。
 
 ---
 
-## 5. 日常检查（Push / PR）
+## 5. 发布通用 OCI 制品（Build OCI Artifact）
+
+通用 OCI 制品不是容器镜像，按 backend / reporter / forwarder 拆成三个独立制品。每个制品包含该服务的 Linux amd64/arm64 `tar.gz`、GoReleaser 实际生成的 Linux 系统包（deb/rpm/apk/pkg.tar.zst），以及按这批文件重新计算的 `SHA256SUMS`；不包含其他服务的文件、Windows/macOS 压缩包与 GoReleaser 元数据。
+
+| 平台   | 制品地址                                                         | 触发                                          |
+|--------|------------------------------------------------------------------|-----------------------------------------------|
+| GitHub | `ghcr.io/<owner>/<repo>/artifacts/<service>:<tag>`               | 手动（版本号）+ 每天 UTC 00:00                |
+| CNB    | `${CNB_OCI_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/<service>:<tag>` | 分支按钮「发布 OCI 制品」+ 每天北京时间 00:00 |
+
+正式版为三个制品分别推送版本标签与 `latest`，预发布只推送版本标签。两条流水线都先执行 §2 的版本门禁，失败时不构建、不推送；整理制品时逐个验证三服务两种架构的压缩包存在，并分别执行 `sha256sum -c SHA256SUMS`，不硬编码制品总数。
+
+- GitHub：`version-gate` → `build`（`make goreleaser-linux-release`、按服务整理并上传临时 artifact）→ `publish`（下载后用 ORAS 分别推三个 GHCR 制品）。
+- CNB：独立门禁流水线 `cnb:resolve` → 打包流水线 `cnb:await` → `make goreleaser-linux-release`、按服务整理 → ORAS 分别推送三个制品；await key 为 `build-oci-version-gate`。
+- CNB 需配置 `CNB_OCI_REGISTRY`，登录使用内置 `CNB_TOKEN` / `CNB_TOKEN_USER_NAME`；GitHub 使用 `GITHUB_TOKEN` 的 `packages: write`。
+
+```bash
+for service in backend reporter forwarder; do
+  oras pull "ghcr.io/dtapps/ip_vibe/artifacts/${service}:v1.2.3"
+  oras pull "oci.cnb.cool/dtapp/ip_vibe/${service}:v1.2.3"
+done
+```
+
+## 6. 发布 Helm Chart（Build Helm Chart）
+
+Chart 源位于 `charts/ip_vibe`，与 GoReleaser、镜像和通用 OCI 制品工作流互不依赖。Chart 在同一个单实例 Pod 中运行 backend / reporter / forwarder，backend 通过 Service 暴露 HTTP/gRPC 端口；SQLite 数据与日志默认挂载到 PVC，也可通过 `persistence.enabled=false` 使用临时存储。默认 `hostNetwork: true` 让 forwarder 直接监听节点上的动态转发端口，需确保节点 8080 及转发端口空闲；仅部署 backend/reporter 或另行暴露转发端口时可设为 `false`。
+
+| 平台   | Chart 地址                                                      | 触发                                            |
+|--------|-----------------------------------------------------------------|-------------------------------------------------|
+| GitHub | `oci://ghcr.io/<owner>/<repo>/charts/ip-vibe`                   | 手动（版本号）+ 每天 UTC 00:00                  |
+| CNB    | `oci://${CNB_HELM_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/ip-vibe`      | 分支按钮「发布 Helm Chart」+ 每天北京时间 00:00 |
+
+Chart `version` 取归一化 TAG 去掉 `v` 前缀，`appVersion` 保留完整 TAG，三个镜像默认使用该 `appVersion`。Chart 没有 `latest` 标签语义；预发布也按对应 Chart 版本发布。
+
+- GitHub：`version-gate` 通过后，把 Chart 复制到临时目录，仅将临时 `values.yaml` 的默认镜像仓库替换为当前 GHCR 仓库，再 `helm lint` / `helm package` / `helm push`；不修改源码中的 CNB 默认地址。
+- CNB：独立门禁流水线通过后 lint / package / `helm push`，使用 `${CNB_REPO_SLUG_LOWERCASE}` 作为命名空间，最终 Chart 地址为 `${CNB_REPO_SLUG_LOWERCASE}/ip-vibe`；推送后从该路径 `helm pull` 回拉并 lint，await key 为 `build-helm-version-gate`。
+- CNB 需配置 `CNB_HELM_REGISTRY`；GitHub 使用 `GITHUB_TOKEN` 的 `packages: write`。
+
+```bash
+helm pull oci://ghcr.io/dtapps/ip_vibe/charts --version 1.2.3
+helm upgrade --install ip-vibe oci://helm.cnb.cool/dtapp/ip_vibe/ip-vibe --version 1.2.3
+```
+
+---
+
+## 7. 日常检查（Push / PR）
 
 两侧口径一致：`make deps → make format → make check`（先格式化，再跑 golangci-lint 等静态检查，检查实现在 `Makefile` 的 `check-*` 目标）。
 
@@ -252,9 +304,9 @@ CNB 的镜像构建与 Release 发布都在北京时间 00:00 触发，使用同
 
 ---
 
-## 6. 测试覆盖率
+## 8. 测试覆盖率
 
-### 6.1 职责分工
+### 8.1 职责分工
 
 | 平台   | 工作流                                    | 角色                                                                                                                       |
 |--------|-------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
@@ -266,7 +318,7 @@ CNB 的镜像构建与 Release 发布都在北京时间 00:00 触发，使用同
 
 Codecov 侧的配置在 `.github/codecov.yml`：go / node 双 flag 独立统计（`carryforward: true`，PR 只跑部分测试时沿用历史数据），`ignore` 列表与 coverpkg 排除口径一致（同样排除 4 处 ent 生成目录）；所有 status（project / patch）均为 `informational: true`——**GitHub 侧只做趋势展示与 PR 评论，不做硬门禁，红线只在 CNB**。想在 GitHub 侧也强约束时，去掉对应 status 块的 `informational: true` 即可。
 
-### 6.2 命令口径唯一在 Makefile
+### 8.2 命令口径唯一在 Makefile
 
 | Makefile 目标        | 产物                                                     | 消费方                               |
 |----------------------|----------------------------------------------------------|--------------------------------------|
@@ -285,15 +337,15 @@ Codecov 侧的配置在 `.github/codecov.yml`：go / node 双 flag 独立统计�
 
 ---
 
-## 7. CI 基础镜像
+## 9. CI 基础镜像
 
-GitHub 侧五个工作流的容器 job 统一使用 `ghcr.io/dtapps/golang:latest`；CNB 侧 7 处流水线配置统一使用内部制品库的 `docker.cnb.cool/dtapp/golang`（写在 `docker.image`，与 `docker.build` 二选一）。本仓库不再维护任何 CI Dockerfile，也不再构建 CI 镜像；工具链版本由上游镜像统一维护，升级时无需改本仓库。消费方清单、路径假设与权限说明见 [ci-image.md](ci-image.md)。
+GitHub 侧工作流的容器 job 统一使用 `ghcr.io/dtapps/golang:latest`；CNB 侧构建与检查流水线统一使用内部制品库的 `docker.cnb.cool/dtapp/golang`（写在 `docker.image`，与 `docker.build` 二选一）。本仓库不再维护任何 CI Dockerfile，也不再构建 CI 镜像；工具链版本由上游镜像统一维护，升级时无需改本仓库。消费方清单、路径假设与权限说明见 [ci-image.md](ci-image.md)。
 
 CNB 侧另用 `docker.volumes` 保留 copy-on-write 缓存（`/root/.cache/go-build`、pnpm store、`/go/pkg/mod`），并特意只缓存模块下载，不覆盖镜像内预装的 `/go/bin` 工具。
 
 ---
 
-## 8. CNB 侧其它自动化
+## 10. CNB 侧其它自动化
 
 | 工作流               | 说明                                                                                                                         |
 |----------------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -309,14 +361,17 @@ CNB 侧另用 `docker.volumes` 保留 copy-on-write 缓存（`/root/.cache/go-bu
 
 ---
 
-## 9. 凭证与外部依赖
+## 11. 凭证与外部依赖
 
 | 项                                  | 说明                                                                                                                                                     |
 |-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `GITHUB_TOKEN`                      | GitHub 内置；Build Image 需 `packages: write` 推 GHCR，Release 需 `contents: write`                                                                      |
+| `GITHUB_TOKEN`                      | GitHub 内置；Build Image / OCI / Helm 需 `packages: write` 推 GHCR，Release 需 `contents: write`                                                         |
 | `CODECOV_TOKEN`                     | `coverage.yml` 上传 Codecov                                                                                                                              |
 | `COVERALLS_REPO_TOKEN`              | `coveralls.yml`；缺失时自动跳过上传（`continue-on-error`），不影响其它步骤                                                                               |
-| `CNB_TOKEN` / `CNB_TOKEN_USER_NAME` | CNB 内置，用于 `docker login` 制品库                                                                                                                     |
+| `CNB_TOKEN` / `CNB_TOKEN_USER_NAME` | CNB 内置；用于 Docker Registry、OCI 制品库与 Helm OCI Chart 仓库登录                                                                                     |
+| `CNB_OCI_REGISTRY`                  | CNB 通用 OCI 制品库地址，例如 `oci.cnb.cool`；缺失时 OCI 发布失败                                                                                        |
+| `CNB_HELM_REGISTRY`                 | CNB Helm OCI Chart 仓库地址，例如 `helm.cnb.cool`；缺失时 Helm 发布失败                                                                                  |
+| `CNB_REPO_SLUG_LOWERCASE`           | CNB 内置；当前仓库的小写 slug，用作非同名 Helm Chart 的发布命名空间                                                                                      |
 | CNB imports                         | 多条流水线 `imports: https://cnb.cool/dtapp/envs/-/blob/main/docker.yml` 引入环境变量                                                                    |
 | `NPC_ENABLED`（npc.yml 导入）       | Release 的 NPC 总开关：关闭后「准备 / 创建发版公告」和「发布公告评论」三个 stage 全部跳过，不发 `@仓库(发版日志助手)` 评论、不触发 NPC；未导入时默认开启 |
 | `CNB_API_ENDPOINT`                  | CNB Open API 地址，默认 `https://api.cnb.cool`；CNB Release 清理旧版本时由流水线自动注入，私有化部署时可覆盖                                             |
@@ -324,9 +379,9 @@ CNB 侧另用 `docker.volumes` 保留 copy-on-write 缓存（`/root/.cache/go-bu
 
 ---
 
-## 10. 已知坑（改流水线前先看）
+## 12. 已知坑（改流水线前先看）
 
-1. **容器 job 的 git「dubious ownership」**：仓库由 runner 用户落盘、容器内以 root 运行，git 因所有权检查直接 exit 128。构建类工作流（`release.yml` / `build-image.yml`）在 checkout 后用一个「让容器内的 git 可用」步骤登记 `git config --system --add safe.directory '*'`（容器里 root 可写 `/etc/gitconfig`，不依赖 `$HOME`；再补一条 `--global` 的工作区路径），该步骤还会把 `git status` 的结果打进日志，便于确认登记有没有生效；同时 Makefile 的 `BUILD_CMD` 加了 `-buildvcs=false`——go build 默认会把 git 状态盖章进二进制，git 不可用即以 `error obtaining VCS status: exit status 128` 中断（go test 不做 VCS 盖章，所以覆盖率流水线一直是绿的，只有构建会挂）。新增容器 job 里要跑 git 或 go build 时，两道保险都要上。
+1. **容器 job 的 git「dubious ownership」**：仓库由 runner 用户落盘、容器内以 root 运行，git 因所有权检查直接 exit 128。构建类工作流（`release.yml` / `build-image.yml` / `build-oci.yml`）在容器 env 设置 `GIT_SHIM_SAFE_DIRECTORY=true`，同时 Makefile 的构建命令使用 `-buildvcs=false`，避免 git 不可用导致 VCS 状态盖章失败。新增容器 job 里要跑 git 或 go build 时，两道保险都要上。
 2. **go:embed 顺序**：`build-frontend` 必须先于后端编译，否则打进二进制的是旧静态资源。
 3. **GHCR 镜像名必须全小写**。
 4. **changelog 按渠道选基准**（§3.3），不要再退回 `git describe --tags --abbrev=0 HEAD^`——它不区分渠道，发正式版时整轮预发布改动会丢；`fetch-depth: 0` 仍是前提。
@@ -337,7 +392,7 @@ CNB 侧另用 `docker.volumes` 保留 copy-on-write 缓存（`/root/.cache/go-bu
 9. **`scripts/ci/*.sh` 必须保持 POSIX sh**：CNB 的 stage 用 `sh`（可能是 dash/ash）执行，不要引入 `[[ ]]`、数组、`BASH_SOURCE`、`pipefail`、进程替换。判定「是否被 source」用 `$0` 的 basename，不能用 `${BASH_SOURCE[0]}`（dash 会 Bad substitution）。
 10. **`render-release-body.sh` 的附件白名单**：只认 `.tar.gz`/`.zip`/`.deb`/`.rpm`/`.apk`/`.pkg.tar.zst`。GitHub 侧的 `release_body.md` 常和附件同放一个目录，不筛会把它当成可下载文件列进表格；新增产物格式时，白名单与 `describe-artifact.sh` 要一起改。
 11. **镜像推送 / Release 发布的 concurrency 不设 cancel-in-progress**：宁可排队，不要半路砍——取消留下的「只有部分服务更新」的镜像组合或只有两三个附件的 Release，比排队慢更贵。
-12. **Release 与 Build Image 的定时任务各自同一时刻起跑**：GitHub 两条流水线都在 UTC 00:00（`cron '0 0 * * *'`），CNB 两条流水线都在北京时间 00:00（`crontab: 0 0 * * *`）。同一平台内的两条流水线并行执行、互不等待，并读取同一份 tag 历史与同一日期，因此推导出**同一个** nightly 版本号；镜像失败不会挡住 Release 发布，反之亦然。GitHub 定时触发时 `inputs` 为空，版本号靠 `github.event_name == 'schedule' && 'nightly' || inputs.version` 兜底；CNB 定时触发没有表单 `version`，靠 `${version:-nightly}` 兜底。
-13. **GoReleaser 需要 tag 名但 tag 在发布后才创建**：CI 构建阶段用 `GORELEASER_CURRENT_TAG` 提供版本名，并通过 `make goreleaser-release` 的 `--skip=validate` 跳过「tag 必须指向当前提交」的校验；直接跑 `goreleaser release` 会在校验阶段失败。产物固定落在 `dist/`，正文渲染与附件上传都从这里取。
+12. **Release / Build Image / OCI / Helm 的定时任务各自同一时刻起跑**：GitHub 四条流水线都在 UTC 00:00（`cron '0 0 * * *'`），CNB 四条流水线都在北京时间 00:00（`crontab: 0 0 * * *`）。同一平台内的四条流水线并行执行、互不等待，并读取同一份 tag 历史与同一日期，因此推导出**同一个** nightly 版本号；任一制品失败不会挡住其它发布。GitHub 定时触发时 `inputs` 为空，版本号靠 `github.event_name == 'schedule' && 'nightly' || inputs.version` 兜底；CNB 定时触发没有表单 `version`，插件通过 `default_nightly: true` 兜底。
+13. **GoReleaser 需要 tag 名但 tag 在发布后才创建**：Release / Build Image / OCI 的构建阶段用 `GORELEASER_CURRENT_TAG` 提供版本名，并通过 `make goreleaser-release` 或 `make goreleaser-linux-release` 的 `--skip=validate` 跳过「tag 必须指向当前提交」的校验；直接跑 `goreleaser release` 会在校验阶段失败。产物固定落在 `dist/`，正文渲染、附件上传与 OCI 整理都从这里取。
 14. **GoReleaser 默认并发数 = CPU 数，CI 内存不够会在链接阶段被 OOM Killer 杀掉**：`backend` 内嵌 52M 前端资源，单次链接峰值高，多个目标同时链接时表现为 `build failed: exit status 1: ... link: signal: killed`（不是编译错误，不用查代码）。Makefile 的 `GORELEASER_PARALLELISM` 专门压这个峰值：本地默认 `1`（串行），`CI=true` 时默认 `2`，两者都可显式覆盖（如 `make goreleaser-snapshot GORELEASER_PARALLELISM=4`）。如果 CI 里设到 `2` 仍被杀，改回 `GORELEASER_PARALLELISM=1`；串行也扛不住说明构建容器内存不足，需要换更大规格的 runner，而不是继续调这个值。
-15. **`CI=true` 决定构建范围，CNB 必须显式传**：GoReleaser 那一步在非 `CI=true` 环境下走 `goreleaser build --single-target`（只编当前平台，本地开发提速；`release` 没有该参数），`CI=true` 才走 `goreleaser release` 出全平台产物。GitHub Actions 自动注入 `CI=true`；**CNB 不会**，所以 CNB 发版 stage 写成 `CI=true ... make goreleaser-release`——漏掉的话 Release 只有 linux/amd64 一套附件。
+15. **`CI=true` 不决定发布目标的平台矩阵**：`goreleaser-release` 始终编六平台，`goreleaser-linux-release` 始终只编 Linux amd64/arm64；前者用于 Release，后者用于 Build Image / OCI。`CI=true` 只影响 `goreleaser-snapshot` 的命令选择和 `GORELEASER_PARALLELISM` 默认值。GitHub Actions 自动注入 `CI=true`；CNB 的 OCI 构建也显式传入，镜像构建可按 runner 内存决定是否传入。

@@ -1,0 +1,151 @@
+# 发布三服务通用 OCI 制品，不推送容器镜像；版本策略与 build-image.yml 一致。
+.oci_version_gate: &oci_version_gate
+  name: OCI 版本门禁
+  runner:
+    tags: cnb:arch:amd64
+  docker:
+    image: docker.cnb.cool/dtapp/golang:latest
+  env:
+    GIT_SHIM_SAFE_DIRECTORY: 'true'
+  stages:
+    - name: 解析版本号
+      image: docker.cnb.cool/dtapp/plugins/release-version:latest
+      settings:
+        mode: parse
+        version: ${version}
+        default_nightly: true
+        fetch_tags: true
+        nightly_fallback: prerelease_bump
+      exports:
+        tag: INTERIOR_VERSION
+        prerelease: INTERIOR_PRERELEASE
+
+    - name: 校验版本号与 tag
+      image: docker.cnb.cool/dtapp/plugins/release-version:latest
+      settings:
+        mode: validate
+        version: ${INTERIOR_VERSION}
+        fetch_tags: true
+        allow_existing_nightly: true
+      exports:
+        validated: VERSION_VALIDATED
+
+    - name: 通知版本门禁通过
+      type: cnb:resolve
+      options:
+        key: build-oci-version-gate
+        data:
+          tag: $INTERIOR_VERSION
+          prerelease: $INTERIOR_PRERELEASE
+          validated: $VERSION_VALIDATED
+
+.build_oci: &build_oci
+  name: 发布 OCI 制品
+  runner:
+    tags: cnb:arch:amd64
+  docker:
+    image: docker.cnb.cool/dtapp/golang:latest
+    volumes:
+      - /root/.cache/go-build:copy-on-write
+      - /root/.local/share/pnpm/store:copy-on-write
+      - /go/pkg/mod:copy-on-write
+  env:
+    GIT_SHIM_SAFE_DIRECTORY: 'true'
+  stages:
+    - name: 等待版本门禁
+      type: cnb:await
+      options:
+        key: build-oci-version-gate
+      exports:
+        tag: INTERIOR_VERSION
+        prerelease: INTERIOR_PRERELEASE
+        validated: VERSION_VALIDATED
+
+    - name: 检查门禁数据
+      script: |
+        set -eu
+        [ "${VERSION_VALIDATED:-}" = "true" ] || {
+          echo "OCI 版本门禁未通过"
+          exit 1
+        }
+        : "${INTERIOR_VERSION:?版本门禁没有传回 tag}"
+        case "${INTERIOR_VERSION}" in
+          *+*) echo "OCI 标签不支持 + 字符：${INTERIOR_VERSION}" >&2; exit 1 ;;
+        esac
+        echo "版本门禁通过：${INTERIOR_VERSION}（预发布：${INTERIOR_PRERELEASE}）"
+
+    - name: 安装全部 Go 依赖
+      script: make deps-go
+
+    - name: 安装全部前端依赖
+      script: make deps-node
+
+    - name: 构建发布产物
+      script: VERSION=${INTERIOR_VERSION} GORELEASER_CURRENT_TAG=${INTERIOR_VERSION} make goreleaser-linux-release
+
+    - name: 整理 Linux OCI 制品
+      script: |
+        set -eu
+        artifact_root="dist/oci"
+        rm -rf "${artifact_root}"
+        test -s dist/SHA256SUMS
+
+        for service in backend reporter forwarder; do
+          artifact_dir="${artifact_root}/${service}"
+          mkdir -p "${artifact_dir}"
+
+          for arch in amd64 arm64; do
+            file="${service}-linux-${arch}.tar.gz"
+            test -f "dist/${file}"
+            cp "dist/${file}" "${artifact_dir}/"
+          done
+
+          for file in dist/"${service}"*.deb dist/"${service}"*.rpm dist/"${service}"*.apk dist/"${service}"*.pkg.tar.zst; do
+            [ -e "${file}" ] || continue
+            cp "${file}" "${artifact_dir}/"
+          done
+
+          (
+            cd "${artifact_dir}"
+            for file in *; do
+              if [ "${file}" = "SHA256SUMS" ]; then
+                continue
+              fi
+              sha256sum "${file}"
+            done > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+        done
+        ls -lh "${artifact_root}"/*
+
+    - name: 登录并推送 OCI 制品
+      image: ghcr.io/oras-project/oras:latest
+      script: |
+        set -eu
+        : "${CNB_OCI_REGISTRY:?缺少 CNB_OCI_REGISTRY}"
+        : "${CNB_REPO_SLUG_LOWERCASE:?缺少 CNB_REPO_SLUG_LOWERCASE}"
+        : "${CNB_TOKEN:?缺少 CNB_TOKEN}"
+        : "${CNB_TOKEN_USER_NAME:?缺少 CNB_TOKEN_USER_NAME}"
+
+        printf '%s' "${CNB_TOKEN}" | oras login "${CNB_OCI_REGISTRY}" \
+          -u "${CNB_TOKEN_USER_NAME}" --password-stdin
+
+        for service in backend reporter forwarder; do
+          artifact="${CNB_OCI_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/${service}"
+          target="${artifact}:${INTERIOR_VERSION}"
+          if [ "${INTERIOR_PRERELEASE}" = "false" ]; then
+            target="${target},latest"
+          fi
+          oras push "${target}" "dist/oci/${service}"
+          echo "已推送 OCI 制品：${target}"
+        done
+
+master:
+  'crontab: 0 0 * * *':
+    - *oci_version_gate
+    - *build_oci
+
+'**':
+  web_trigger_publish_oci:
+    - *oci_version_gate
+    - *build_oci

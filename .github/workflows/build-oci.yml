@@ -1,0 +1,217 @@
+# 独立发布三服务 Linux 通用 OCI 制品；正式版同时推 latest，预发布只推版本标签。
+name: Build OCI Artifacts
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号；填 nightly 自动生成带日期的 nightly 版本'
+        required: true
+        type: string
+        default: nightly
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-oci-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  version-gate:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - name: 解析版本号
+        id: version
+        uses: dtapps/release-version-action@main
+        env:
+          TZ: UTC
+        with:
+          mode: parse
+          version: ${{ github.event_name == 'schedule' && 'nightly' || inputs.version }}
+          fetch_tags: false
+          nightly_fallback: prerelease_bump
+
+      - name: 校验版本号与 tag
+        uses: dtapps/release-version-action@main
+        with:
+          mode: validate
+          version: ${{ steps.version.outputs.tag }}
+          fetch_tags: true
+          allow_existing_nightly: true
+
+      - name: 检查 OCI 标签字符
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          case "${TAG}" in
+            *+*) echo "OCI 标签不支持 + 字符：${TAG}" >&2; exit 1 ;;
+          esac
+
+  build:
+    needs: version-gate
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/dtapps/golang:latest
+      env:
+        GIT_SHIM_SAFE_DIRECTORY: 'true'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - name: 设置 Go 工具链目录
+        shell: bash
+        run: |
+          echo "GO_PATH_DIR=/go" >> "$GITHUB_ENV"
+          echo "GO_BIN_DIR=/go/bin" >> "$GITHUB_ENV"
+
+      - name: 缓存 Go module
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.GO_PATH_DIR }}/pkg/mod
+          key: ${{ runner.os }}-go-mod-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-mod-
+
+      - name: 缓存 Go build 缓存
+        uses: actions/cache@v6
+        with:
+          path: ${{ format('{0}/.cache/go-build', env.HOME) }}
+          key: ${{ runner.os }}-go-build-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-build-
+
+      - name: 获取 pnpm store 目录
+        id: pnpm-store
+        shell: bash
+        run: echo "PNPM_STORE_DIR=$(pnpm config get store-dir)" >> "$GITHUB_ENV"
+
+      - name: 缓存 pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.PNPM_STORE_DIR }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('cmd/frontend/pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-
+
+      - name: 安装全部 Go 依赖
+        run: make deps-go
+
+      - name: 安装全部前端依赖
+        run: make deps-node
+
+      - name: 构建发布产物
+        shell: bash
+        env:
+          VERSION: ${{ needs.version-gate.outputs.tag }}
+        run: VERSION="${VERSION}" GORELEASER_CURRENT_TAG="${VERSION}" make goreleaser-linux-release
+
+      - name: 整理 Linux OCI 制品
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact_root="dist/oci"
+          rm -rf "${artifact_root}"
+          test -s dist/SHA256SUMS
+
+          for service in backend reporter forwarder; do
+            artifact_dir="${artifact_root}/${service}"
+            mkdir -p "${artifact_dir}"
+
+            for arch in amd64 arm64; do
+              file="${service}-linux-${arch}.tar.gz"
+              test -f "dist/${file}"
+              cp "dist/${file}" "${artifact_dir}/"
+            done
+
+            for file in dist/"${service}"*.deb dist/"${service}"*.rpm dist/"${service}"*.apk dist/"${service}"*.pkg.tar.zst; do
+              [ -e "${file}" ] || continue
+              cp "${file}" "${artifact_dir}/"
+            done
+
+            (
+              cd "${artifact_dir}"
+              for file in *; do
+                if [ "${file}" = "SHA256SUMS" ]; then
+                  continue
+                fi
+                sha256sum "${file}"
+              done > SHA256SUMS
+              sha256sum -c SHA256SUMS
+            )
+          done
+
+      - name: 上传 OCI 制品
+        uses: actions/upload-artifact@v7
+        with:
+          name: ip_vibe-oci-artifacts
+          path: dist/oci/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [version-gate, build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: 下载 OCI 制品
+        uses: actions/download-artifact@v8
+        with:
+          name: ip_vibe-oci-artifacts
+          path: dist/oci
+
+      - name: 推送到 GHCR
+        shell: bash
+        env:
+          TAG: ${{ needs.version-gate.outputs.tag }}
+          PRERELEASE: ${{ needs.version-gate.outputs.prerelease }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repository="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+
+          {
+            echo '## OCI 制品推送清单'
+            echo ''
+            echo '| 地址 |'
+            echo '| --- |'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for service in backend reporter forwarder; do
+            artifact="ghcr.io/${repository}/artifacts/${service}"
+            tags="${artifact}:${TAG}"
+            if [ "${PRERELEASE}" = "false" ]; then
+              tags="${tags},${artifact}:latest"
+            fi
+            printf '| %s |\n' "${tags//,/ <br> }" >> "$GITHUB_STEP_SUMMARY"
+
+            printf '%s' "${GHCR_TOKEN}" | docker run --rm -i \
+              --entrypoint oras \
+              -v "${PWD}/dist/oci/${service}:/artifacts:ro" \
+              --workdir /artifacts \
+              ghcr.io/oras-project/oras:latest \
+              push --username "${GITHUB_ACTOR}" --password-stdin "${tags}" .
+          done

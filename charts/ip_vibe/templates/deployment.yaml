@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ip_vibe.fullname" . }}
+  labels:
+    {{- include "ip_vibe.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "ip_vibe.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ip_vibe.selectorLabels" . | nindent 8 }}
+    spec:
+      hostNetwork: {{ .Values.hostNetwork }}
+      {{- if .Values.hostNetwork }}
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: backend
+          image: "{{ .Values.image.repository }}/backend:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.backend.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+              subPath: data
+            - name: logs
+              mountPath: /app/logs
+              subPath: logs
+            {{- if .Values.hostMachineId.enabled }}
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+            {{- end }}
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+
+        {{- if .Values.reporter.enabled }}
+        - name: reporter
+          image: "{{ .Values.image.repository }}/reporter:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: BACKEND_ENDPOINT
+              value: {{ default "127.0.0.1:8080" .Values.reporter.backendEndpoint | quote }}
+            {{- with .Values.reporter.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+              subPath: logs
+            {{- if .Values.hostMachineId.enabled }}
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+            {{- end }}
+          resources:
+            {{- toYaml .Values.reporter.resources | nindent 12 }}
+        {{- end }}
+
+        {{- if .Values.forwarder.enabled }}
+        - name: forwarder
+          image: "{{ .Values.image.repository }}/forwarder:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: BACKEND_ENDPOINT
+              value: {{ default "127.0.0.1:8080" .Values.forwarder.backendEndpoint | quote }}
+            {{- with .Values.forwarder.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+              subPath: logs
+            {{- if .Values.hostMachineId.enabled }}
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+            {{- end }}
+          resources:
+            {{- toYaml .Values.forwarder.resources | nindent 12 }}
+        {{- end }}
+
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "ip_vibe.fullname" . | trunc 58 | trimSuffix "-" }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: logs
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "ip_vibe.fullname" . | trunc 58 | trimSuffix "-" }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.hostMachineId.enabled }}
+        - name: machine-id
+          hostPath:
+            path: /etc/machine-id
+            type: File
+        {{- end }}

@@ -586,11 +586,12 @@ forwarder 统计上报（默认 8-12 分钟，首次延迟 1 分钟）
 
 - `sql/`：手工 DDL 快照 + 导出 JSON 夹具，无代码引用，不参与迁移（见 5.6）。
 - 根 `tests/`：被 `.gitignore` 忽略（`.gitignore:13`），是本地手工探针，**不在仓库里也不参与 CI**；真正的测试是 `internal/**/*_test.go` 与 `cmd/frontend/test/`，见 [coverage-go.md](coverage-go.md)、[coverage-node.md](coverage-node.md)。
-- `.cnb/`（主 CI + `docker/Dockerfile.{backend,reporter,forwarder}`；CI 环境统一用 `docker.cnb.cool/dtapp/golang`）、`.github/`（等价流水线 + codecov/dependabot/release）。
+- `.cnb/`（主 CI + `docker/Dockerfile.{backend,reporter,forwarder}`；CI 环境统一用 `docker.cnb.cool/dtapp/golang`）、`.github/`（等价发布流水线 + codecov/dependabot/release）；`charts/ip_vibe/` 是独立发布的 Helm Chart 源。
 
 ### 9.5 部署形态与设备码链路
 
 - 容器编排在 `cmd/docker-compose.yml` 与 `cmd/{backend,reporter,forwarder}/docker-compose.yml`：使用 `network_mode: host`，backend 用 `GET /health` 做健康检查。
+- Helm Chart 在 `charts/ip_vibe`：三个服务放在同一个单副本 Pod，backend 通过 Service 暴露 8080，reporter / forwarder 默认连接 `127.0.0.1:8080`；SQLite 数据与日志共用 PVC，默认只读挂载节点 `/etc/machine-id`。默认使用 host network 以直接监听动态转发端口，节点需预留 8080 与转发端口；发布与拉取命令见 [ci-cd.md](ci-cd.md) §6。
 - **节点容器必须只读挂载 `/etc/machine-id`**：`DEVICE_CODE` 为空时取 `machineid.ID()`（[core/device.go](../internal/core/device.go)），拿不到稳定 machine-id 会导致每次启动生成新设备码、库里堆积幽灵设备。前端模板函数 `selfDeviceCode` 也走同一条链路。
 - 出站探测依赖外部服务：IP 探测使用 15 个 IPv4 + 13 个 IPv6 回显地址，含自建镜像域名（`eo-ip.*` / `cf-ip.*` / `esa-ip.dtapp.net`）与 `ddns.oray.com`、`myip.ipip.net`、`4.ipw.cn`、`ip.3322.net` 等，`errgroup` 并发取首个成功，5 秒超时，**`InsecureSkipVerify: true`**（[ip_helper](../internal/helper/ip_helper/ip_helper.go)）。
 
