@@ -742,13 +742,12 @@ github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/cdn v1.3.173/go.mod h1:
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.131/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.173/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.186/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.219/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.221 h1:fIv3lE9QmAzozd6+fYctNrR+ndi3CQSM4l5mRXzX0a4=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.221/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.222 h1:H/qZOzSQypScAKKLzZIvrkBw20S3UJlJS6HmSRgJxKE=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.222/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.131 h1:YfzhVkH30GipMEOGIx6nkaJv2E/mWN+G6Vvg+M7SqGg=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.131/go.mod h1:Eejvn572HmciFhWFMg6a+eZvkegnEzJrPSnJYKYZX2s=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.219 h1:KJF/fm35s5hKHFDNe4v/uXYK7GMTqgDF8qVJcPTNwIc=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.219/go.mod h1:dWRV8DRxOEaikgaD8ycM0/NMPq9Z2RrdJuXyw4at9XE=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.222 h1:q8wAjAmrUm7Dlti5waaDdvKUEnK1NjYVLqmKbmvO0hY=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.222/go.mod h1:pTGYy7EJvERmDum8pKkrR6TMMQ6G5WJn8CXOWsfh6u0=
 github.com/tidwall/gjson v1.20.6 h1:Wk62aj5eK6e5MC+hn9fkRb4KndcvFWAtKIMVN/naHxQ=
 github.com/tidwall/gjson v1.20.6/go.mod h1:jV1Xkr7LRLVFhesDFU/nInoQ+MjVlnuqkUreTWMveUo=
 github.com/tidwall/match v1.2.0 h1:0pt8FlkOwjN2fPt4bIl4BoNxb98gGHN2ObFEDkrfZnM=
