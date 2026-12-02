@@ -5,18 +5,18 @@
 # 注意：CNB 的 include 不支持跨文件使用 YAML 锚点（& / *），各工作流通过顶层伪键定义 job 锚点，
 # 再由同文件内的事件入口引用；锚点定义与对应事件的引用不能跨 include 文件。
 include:
-  - .cnb/workflows/announcement-cleanup.yml
   - .cnb/workflows/build-image.yml
   - .cnb/workflows/build-oci.yml
   - .cnb/workflows/build-helm.yml
   - .cnb/workflows/pull-coverage.yml
   - .cnb/workflows/push-coverage.yml
   - .cnb/workflows/push.yml
-  - .cnb/workflows/release-cleanup.yml
   - .cnb/workflows/release.yml
+  - https://cnb.cool/dtapp/ci-templates/-/blob/main/announcement-cleanup.yml
   - https://cnb.cool/dtapp/ci-templates/-/blob/main/cnb-sechook.yml
   - https://cnb.cool/dtapp/ci-templates/-/blob/main/code-review.yml
   - https://cnb.cool/dtapp/ci-templates/-/blob/main/code-security-config.yml
   - https://cnb.cool/dtapp/ci-templates/-/blob/main/codewiki.yml
   - https://cnb.cool/dtapp/ci-templates/-/blob/main/knowledge-base.yml
+  - https://cnb.cool/dtapp/ci-templates/-/blob/main/release-cleanup.yml
   - https://cnb.cool/dtapp/ci-templates/-/blob/main/sca.yml
