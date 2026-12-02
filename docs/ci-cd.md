@@ -277,7 +277,7 @@ Chart 源位于 `charts/ip_vibe`，与 GoReleaser、镜像和通用 OCI 制品�
 | 平台   | Chart 地址                                                      | 触发                                            |
 |--------|-----------------------------------------------------------------|-------------------------------------------------|
 | GitHub | `oci://ghcr.io/<owner>/<repo>/charts/ip-vibe`                   | 手动（版本号）+ 每天 UTC 00:00                  |
-| CNB    | `oci://${CNB_HELM_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/ip-vibe`      | 分支按钮「发布 Helm Chart」+ 每天北京时间 00:00 |
+| CNB    | `oci://${CNB_HELM_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/ip-vibe` | 分支按钮「发布 Helm Chart」+ 每天北京时间 00:00 |
 
 Chart `version` 取归一化 TAG 去掉 `v` 前缀，`appVersion` 保留完整 TAG，三个镜像默认使用该 `appVersion`。Chart 没有 `latest` 标签语义；预发布也按对应 Chart 版本发布。
 
