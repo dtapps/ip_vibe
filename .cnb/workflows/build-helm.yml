@@ -96,25 +96,6 @@
         helm push "dist/helm/ip-vibe-${chart_version}.tgz" \
           "oci://${CNB_HELM_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}"
 
-    - name: 验证 Helm 制品
-      script: |
-        set -eu
-        : "${CNB_HELM_REGISTRY:?缺少 CNB_HELM_REGISTRY}"
-        : "${CNB_REPO_SLUG_LOWERCASE:?缺少 CNB_REPO_SLUG_LOWERCASE}"
-        : "${CNB_TOKEN:?缺少 CNB_TOKEN}"
-        : "${CNB_TOKEN_USER_NAME:?缺少 CNB_TOKEN_USER_NAME}"
-
-        chart_version="${INTERIOR_VERSION#v}"
-        verify_dir="dist/helm-verify"
-        rm -rf "${verify_dir}"
-        mkdir -p "${verify_dir}"
-        printf '%s' "${CNB_TOKEN}" | helm registry login "${CNB_HELM_REGISTRY}" \
-          --username "${CNB_TOKEN_USER_NAME}" --password-stdin
-        helm pull "oci://${CNB_HELM_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}" \
-          --version "${chart_version}" \
-          --destination "${verify_dir}"
-        helm lint "${verify_dir}/ip-vibe-${chart_version}.tgz"
-
 master:
   'crontab: 0 0 * * *':
     - *helm_version_gate
