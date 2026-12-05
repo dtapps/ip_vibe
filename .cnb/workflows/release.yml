@@ -37,8 +37,9 @@
         fetch_tags: true
         nightly_fallback: prerelease_bump
       exports:
-        tag: INTERIOR_VERSION
-        prerelease: INTERIOR_PRERELEASE
+        tag: INTERIOR_VERSION # 归一化 Tag：Release tag / 产物主标签
+        prerelease: INTERIOR_PRERELEASE # 布尔门禁：Release 的 preRelease 与 latest
+        version_type: INTERIOR_VERSION_TYPE # 正式版 / 预发布：Release 标题
 
     - name: 校验版本号与 tag
       image: docker.cnb.cool/dtapp/plugins/release-version:latest
@@ -47,9 +48,6 @@
         version: ${INTERIOR_VERSION}
         fetch_tags: true
         allow_existing_nightly: true
-      exports:
-        validated: VERSION_VALIDATED
-        latest_stable: LATEST_STABLE
 
     # data 经 await 的 exports 映射成发布流水线里的环境变量；
     # 不传 commit：发布源码固定为当前检出的触发提交。
@@ -60,8 +58,7 @@
         data:
           tag: $INTERIOR_VERSION
           prerelease: $INTERIOR_PRERELEASE
-          validated: $VERSION_VALIDATED
-          latest_stable: $LATEST_STABLE
+          version_type: $INTERIOR_VERSION_TYPE
 
 .trigger_release: &trigger_release
   name: 发布
@@ -92,8 +89,7 @@
       exports:
         tag: INTERIOR_VERSION
         prerelease: INTERIOR_PRERELEASE
-        validated: VERSION_VALIDATED
-        latest_stable: LATEST_STABLE
+        version_type: INTERIOR_VERSION_TYPE
 
     - name: 同步脚本
       script: |
@@ -130,21 +126,6 @@
         done
         cat dist/SHA256SUMS
 
-    # 版本号与 tag 的解析、校验已前移到「版本门禁」流水线；本流水线拿到
-    # cnb:await 的结果后才开始下面的安装 / 构建 / 打包 / 发布（§3.4）。
-
-    - name: 检查版本门禁
-      script: |
-        set -eu
-        [ "${VERSION_VALIDATED:-}" = "true" ] || {
-          echo "❌ 版本门禁未通过（VERSION_VALIDATED=${VERSION_VALIDATED:-<空>}）"
-          exit 1
-        }
-        case "${INTERIOR_VERSION:-}" in
-          v*) ;;
-          *) echo "❌ 门禁未回传有效版本号: ${INTERIOR_VERSION:-<空>}" ; exit 1 ;;
-        esac
-
     - name: 生成 Release 正文
       image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
       settings:
@@ -173,7 +154,7 @@
         [ "${INTERIOR_PRERELEASE:-}" != "true" ]
       options:
         tag: ${INTERIOR_VERSION}
-        title: 'IPVibe ${INTERIOR_VERSION}'
+        title: 'IPVibe ${INTERIOR_VERSION}（${INTERIOR_VERSION_TYPE}）'
         descriptionFromFile: release_body.md
         overlying: false
         preRelease: false
@@ -185,7 +166,7 @@
         [ "${INTERIOR_PRERELEASE:-}" = "true" ]
       options:
         tag: ${INTERIOR_VERSION}
-        title: 'IPVibe ${INTERIOR_VERSION} (预发布)'
+        title: 'IPVibe ${INTERIOR_VERSION}（${INTERIOR_VERSION_TYPE}）'
         descriptionFromFile: release_body.md
         overlying: false
         preRelease: true
@@ -239,7 +220,6 @@
         key: release-version-gate
       exports:
         tag: INTERIOR_VERSION
-        prerelease: INTERIOR_PRERELEASE
 
     - name: 等待 Release 发布
       type: cnb:await
@@ -271,18 +251,6 @@
         comment: true # 是否在公告发布后追加评论
         npc_name: 发版日志助手 # 评论里 @ 的 NPC 角色名（见 .cnb/settings.yml 的 npc.roles）
         skip_versions: nightly # 逗号分隔的版本跳过正则；版本命中任一则跳过公告（正常退出不报错）
-      exports:
-        issue_number: ANNOUNCEMENT_ISSUE_NUMBER # 本次创建或更新的公告 Issue 编号
-        issue_action: ANNOUNCEMENT_ISSUE_ACTION # `created` 或 `updated`
-        comment_status: ANNOUNCEMENT_COMMENT_STATUS # `posted` / `skipped` / `disabled`
-
-    - name: 输出公告结果
-      script: |
-        if [ "${ANNOUNCEMENT_COMMENT_STATUS:-}" = "skipped" ] && [ -z "${ANNOUNCEMENT_ISSUE_NUMBER:-}" ]; then
-          echo "版本命中 skip_versions，跳过发版公告"
-        else
-          echo "公告 Issue: #${ANNOUNCEMENT_ISSUE_NUMBER:-}（${ANNOUNCEMENT_ISSUE_ACTION:-}），评论：${ANNOUNCEMENT_COMMENT_STATUS:-}"
-        fi
 
 '**':
   # 手动触发：通过页面自定义按钮执行（预发布看版本号后缀，页面不再有勾选框）。

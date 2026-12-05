@@ -17,8 +17,13 @@
         fetch_tags: true
         nightly_fallback: prerelease_bump
       exports:
-        tag: INTERIOR_VERSION
-        prerelease: INTERIOR_PRERELEASE
+        tag: INTERIOR_VERSION # 归一化 Tag：appVersion
+        version: INTERIOR_VERSION_NUM # 去掉 v：Chart version（Helm 只认 semver）
+        prerelease: INTERIOR_PRERELEASE # 正式版 / 预发布布尔值
+        version_type: INTERIOR_VERSION_TYPE # 正式版 / 预发布文案
+        channel: INTERIOR_CHANNEL # stable/rc/beta/alpha/nightly
+        version_base: INTERIOR_VERSION_BASE # 三段基版本：Chart 注解
+        version_pkg: INTERIOR_VERSION_PKG # ~ 版本：Chart 注解
 
     - name: 校验版本号与 tag
       image: docker.cnb.cool/dtapp/plugins/release-version:latest
@@ -27,8 +32,6 @@
         version: ${INTERIOR_VERSION}
         fetch_tags: true
         allow_existing_nightly: true
-      exports:
-        validated: VERSION_VALIDATED
 
     - name: 通知版本门禁通过
       type: cnb:resolve
@@ -36,8 +39,12 @@
         key: build-helm-version-gate
         data:
           tag: $INTERIOR_VERSION
+          version: $INTERIOR_VERSION_NUM
           prerelease: $INTERIOR_PRERELEASE
-          validated: $VERSION_VALIDATED
+          version_type: $INTERIOR_VERSION_TYPE
+          channel: $INTERIOR_CHANNEL
+          version_base: $INTERIOR_VERSION_BASE
+          version_pkg: $INTERIOR_VERSION_PKG
 
 .build_helm: &build_helm
   name: 发布 Helm Chart
@@ -52,33 +59,50 @@
         key: build-helm-version-gate
       exports:
         tag: INTERIOR_VERSION
+        version: INTERIOR_VERSION_NUM
         prerelease: INTERIOR_PRERELEASE
-        validated: VERSION_VALIDATED
+        version_type: INTERIOR_VERSION_TYPE
+        channel: INTERIOR_CHANNEL
+        version_base: INTERIOR_VERSION_BASE
+        version_pkg: INTERIOR_VERSION_PKG
 
-    - name: 检查门禁数据
+    - name: 检查 Chart 版本
       script: |
         set -eu
-        [ "${VERSION_VALIDATED:-}" = "true" ] || {
-          echo "Helm 版本门禁未通过"
-          exit 1
-        }
-        : "${INTERIOR_VERSION:?版本门禁没有传回 tag}"
+        # OCI Chart 标签不支持 +；Chart version 必须是合法 semver。
         case "${INTERIOR_VERSION}" in
           *+*) echo "OCI Chart 标签不支持 + 字符：${INTERIOR_VERSION}" >&2; exit 1 ;;
         esac
-        echo "版本门禁通过：${INTERIOR_VERSION}（预发布：${INTERIOR_PRERELEASE}）"
+        printf '%s' "${INTERIOR_VERSION_NUM}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$' || {
+          echo "❌ version 不是合法的 semver，无法作为 Chart version：${INTERIOR_VERSION_NUM}"
+          exit 1
+        }
 
     - name: 打包 Helm Chart
       script: |
         set -eu
-        chart_version="${INTERIOR_VERSION#v}"
         package_dir="dist/helm"
         rm -rf "${package_dir}"
         mkdir -p "${package_dir}"
 
-        helm lint charts/ip_vibe
-        helm package charts/ip_vibe \
-          --version "${chart_version}" \
+        # 在临时副本上打包：Chart.yaml 固化版本元数据（channel/version_type 等），
+        # 仓库内的 charts/ip_vibe 保持默认值不动。
+        chart_root="$(mktemp -d)"
+        chart_dir="${chart_root}/ip-vibe"
+        cp -R charts/ip_vibe "${chart_dir}"
+        {
+          printf '\nannotations:\n'
+          printf '  dev.ipvibe/release-type: "%s"\n' "${INTERIOR_VERSION_TYPE}"
+          printf '  dev.ipvibe/release-channel: "%s"\n' "${INTERIOR_CHANNEL}"
+          printf '  dev.ipvibe/prerelease: "%s"\n' "${INTERIOR_PRERELEASE}"
+          printf '  dev.ipvibe/package-base: "%s"\n' "${INTERIOR_VERSION_BASE}"
+          printf '  dev.ipvibe/package-version: "%s"\n' "${INTERIOR_VERSION_PKG}"
+        } >> "${chart_dir}/Chart.yaml"
+
+        helm lint "${chart_dir}"
+        # Chart version 用去掉 v 的 version（semver）；version_pkg 含 ~，只能进注解。
+        helm package "${chart_dir}" \
+          --version "${INTERIOR_VERSION_NUM}" \
           --app-version "${INTERIOR_VERSION}" \
           --destination "${package_dir}"
 
@@ -90,7 +114,7 @@
         : "${CNB_TOKEN:?缺少 CNB_TOKEN}"
         : "${CNB_TOKEN_USER_NAME:?缺少 CNB_TOKEN_USER_NAME}"
 
-        chart_version="${INTERIOR_VERSION#v}"
+        chart_version="${INTERIOR_VERSION_NUM}"
         printf '%s' "${CNB_TOKEN}" | helm registry login "${CNB_HELM_REGISTRY}" \
           --username "${CNB_TOKEN_USER_NAME}" --password-stdin
         helm push "dist/helm/ip-vibe-${chart_version}.tgz" \

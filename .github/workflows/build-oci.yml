@@ -26,7 +26,12 @@ jobs:
       contents: read
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      version_type: ${{ steps.version.outputs.version_type }}
+      channel: ${{ steps.version.outputs.channel }}
+      version_base: ${{ steps.version.outputs.version_base }}
+      version_pkg: ${{ steps.version.outputs.version_pkg }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -196,7 +201,12 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.version-gate.outputs.tag }}
+          VERSION_NUM: ${{ needs.version-gate.outputs.version }}
           PRERELEASE: ${{ needs.version-gate.outputs.prerelease }}
+          VERSION_TYPE: ${{ needs.version-gate.outputs.version_type }}
+          CHANNEL: ${{ needs.version-gate.outputs.channel }}
+          VERSION_BASE: ${{ needs.version-gate.outputs.version_base }}
+          VERSION_PKG: ${{ needs.version-gate.outputs.version_pkg }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
@@ -211,9 +221,10 @@ jobs:
 
           for service in backend reporter forwarder; do
             artifact="ghcr.io/${repository}/artifacts/${service}"
-            tags="${artifact}:${TAG}"
+            # 版本标签 + 渠道别名；只有正式版再覆盖 latest。
+            tags="${artifact}:${TAG},${CHANNEL}"
             if [ "${PRERELEASE}" = "false" ]; then
-              tags="${tags},${artifact}:latest"
+              tags="${tags},latest"
             fi
             printf '| %s |\n' "${tags//,/ <br> }" >> "$GITHUB_STEP_SUMMARY"
 
@@ -222,5 +233,12 @@ jobs:
               -v "${PWD}/dist/oci/${service}:/artifacts:ro" \
               --workdir /artifacts \
               ghcr.io/oras-project/oras:latest \
-              push --username "${GITHUB_ACTOR}" --password-stdin "${tags}" .
+              push --username "${GITHUB_ACTOR}" --password-stdin \
+              --annotation "org.opencontainers.image.version=${VERSION_NUM}" \
+              --annotation "org.opencontainers.image.ref.name=${TAG}" \
+              --annotation "dev.ipvibe.release.channel=${CHANNEL}" \
+              --annotation "dev.ipvibe.release.type=${VERSION_TYPE}" \
+              --annotation "dev.ipvibe.package.base=${VERSION_BASE}" \
+              --annotation "dev.ipvibe.package.version=${VERSION_PKG}" \
+              "${tags}" .
           done

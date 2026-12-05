@@ -1,11 +1,3 @@
-# GitHub Actions 镜像定义（由 build-image.yml 构建，构建上下文 = 仓库根目录）
-#
-# 基础镜像统一用 dtapps 维护的 alpine（https://github.com/dtapps/alpine）：
-# GitHub 侧从 GHCR 拉 ghcr.io/dtapps/alpine:latest，CNB 侧从内部制品库拉
-# docker.cnb.cool/dtapp/alpine:latest（见 .cnb/docker/Dockerfile.backend）。
-# 两个 registry 由同一套上游流水线发布、标签契约一致，差异只在拉取地址。
-# 两份 Dockerfile 都只负责「把静态编译好的二进制装进最小运行镜像」，
-# 应用的启动参数、目录结构保持完全一致。
 
 FROM ghcr.io/dtapps/alpine:3.24.4
 

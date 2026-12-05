@@ -62,6 +62,9 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      version_type: ${{ steps.version.outputs.version_type }}
+      channel: ${{ steps.version.outputs.channel }}
+      version_base: ${{ steps.version.outputs.version_base }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -131,6 +134,7 @@ jobs:
         env:
           TAG: ${{ needs['version-gate'].outputs.tag }}
           PRERELEASE: ${{ needs['version-gate'].outputs.prerelease }}
+          VERSION_TYPE: ${{ needs['version-gate'].outputs.version_type }}
         run: |
           set -euo pipefail
 
@@ -143,11 +147,7 @@ jobs:
           echo "构建时间: ${BUILD_TIME}"
 
           PROJECT_NAME="IPVibe"
-          if [ "${PRERELEASE}" = "true" ]; then
-            RELEASE_TITLE="${PROJECT_NAME} ${TAG} (预发布)"
-          else
-            RELEASE_TITLE="${PROJECT_NAME} ${TAG}"
-          fi
+          RELEASE_TITLE="${PROJECT_NAME} ${TAG} (${VERSION_TYPE})"
 
           {
             echo "interior_version=${TAG}"
@@ -409,6 +409,9 @@ jobs:
         if: ${{ env.SERVERCHAN_SENDKEY != '' }}
         env:
           SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          VERSION_TYPE: ${{ needs['version-gate'].outputs.version_type }}
+          CHANNEL: ${{ needs['version-gate'].outputs.channel }}
+          VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
         shell: bash
         run: |
           # 支持两种 ServerChan3 key：
@@ -432,13 +435,11 @@ jobs:
           RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
           CNB_RELEASE_URL="https://cnb.cool/dtapp/ip_vibe/-/releases/tag/${TAG}"
 
-          TITLE="IPVibe ${TAG} 构建完成"
-          TAGS="IPVibe|stable"
-          if [ "${{ needs.prepare.outputs.pre_release }}" = "true" ]; then
-            TITLE="IPVibe ${TAG} (预发布) 构建完成"
-            TAGS="IPVibe|prerelease"
-          fi
+          TITLE="IPVibe ${TAG} (${VERSION_TYPE}) 构建完成"
+          TAGS="IPVibe|${CHANNEL}"
           DESP="**版本**: \`${TAG}\`  "$'\n'
+          DESP="${DESP}**版本类型**: ${VERSION_TYPE}（渠道 \`${CHANNEL}\`）  "$'\n'
+          DESP="${DESP}**基版本**: \`${VERSION_BASE}\`  "$'\n'
           DESP="${DESP}**构建时间**: ${BUILD_TIME_CN}  "$'\n'
           DESP="${DESP}**Git 提交**: ${{ needs.prepare.outputs.commit_short }}  "$'\n'
           DESP="${DESP}**GitHub Release**: [${TAG}](${RELEASE_URL})  "$'\n'
