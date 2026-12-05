@@ -37,8 +37,13 @@
         fetch_tags: true
         nightly_fallback: prerelease_bump
       exports:
-        tag: INTERIOR_VERSION
-        prerelease: INTERIOR_PRERELEASE
+        tag: INTERIOR_VERSION # 归一化 Tag：Release tag / 产物主标签
+        version: INTERIOR_VERSION_NUM # 去掉 v：Chart version / OCI 注解
+        prerelease: INTERIOR_PRERELEASE # 布尔门禁：latest 与 Release preRelease
+        version_type: INTERIOR_VERSION_TYPE # 正式版 / 预发布：标题与通知文案
+        channel: INTERIOR_CHANNEL # stable/rc/beta/alpha/nightly：渠道别名
+        version_base: INTERIOR_VERSION_BASE # 三段基版本：系统包 / Helm 注解
+        version_pkg: INTERIOR_VERSION_PKG # ~ 版本：deb/rpm/apk 与注解
 
     - name: 校验版本号与 tag
       image: docker.cnb.cool/dtapp/plugins/release-version:latest
@@ -59,7 +64,12 @@
         key: release-version-gate
         data:
           tag: $INTERIOR_VERSION
+          version: $INTERIOR_VERSION_NUM
           prerelease: $INTERIOR_PRERELEASE
+          version_type: $INTERIOR_VERSION_TYPE
+          channel: $INTERIOR_CHANNEL
+          version_base: $INTERIOR_VERSION_BASE
+          version_pkg: $INTERIOR_VERSION_PKG
           validated: $VERSION_VALIDATED
           latest_stable: $LATEST_STABLE
 
@@ -91,7 +101,12 @@
         key: release-version-gate
       exports:
         tag: INTERIOR_VERSION
+        version: INTERIOR_VERSION_NUM
         prerelease: INTERIOR_PRERELEASE
+        version_type: INTERIOR_VERSION_TYPE
+        channel: INTERIOR_CHANNEL
+        version_base: INTERIOR_VERSION_BASE
+        version_pkg: INTERIOR_VERSION_PKG
         validated: VERSION_VALIDATED
         latest_stable: LATEST_STABLE
 
@@ -141,9 +156,65 @@
           exit 1
         }
         case "${INTERIOR_VERSION:-}" in
-          v*) ;;
+          v*|V*) ;;
           *) echo "❌ 门禁未回传有效版本号: ${INTERIOR_VERSION:-<空>}" ; exit 1 ;;
         esac
+
+        # 七个解析输出必须自洽：任何一项对不上都说明门禁数据不完整，不进入构建。
+        : "${INTERIOR_VERSION_NUM:?缺失 version}"
+        : "${INTERIOR_PRERELEASE:?缺失 prerelease}"
+        : "${INTERIOR_VERSION_TYPE:?缺失 version_type}"
+        : "${INTERIOR_CHANNEL:?缺失 channel}"
+        : "${INTERIOR_VERSION_PKG:?缺失 version_pkg}"
+
+        tag_lc=$(printf '%s' "${INTERIOR_VERSION}" | tr 'A-Z' 'a-z')
+        num_lc=$(printf '%s' "${INTERIOR_VERSION_NUM}" | tr 'A-Z' 'a-z')
+        [ "${tag_lc}" = "v${num_lc}" ] || {
+          echo "❌ tag 与 version 不一致：${INTERIOR_VERSION} / ${INTERIOR_VERSION_NUM}"
+          exit 1
+        }
+
+        pkg_expected=$(printf '%s' "${INTERIOR_VERSION_NUM}" | tr '-' '~')
+        [ "${INTERIOR_VERSION_PKG}" = "${pkg_expected}" ] || {
+          echo "❌ version_pkg 不是 version 的 ~ 形式：${INTERIOR_VERSION_PKG} / ${pkg_expected}"
+          exit 1
+        }
+
+        case "${INTERIOR_CHANNEL}" in
+          stable)
+            [ "${INTERIOR_PRERELEASE}" = "false" ] && [ "${INTERIOR_VERSION_TYPE}" = "正式版" ] || {
+              echo "❌ stable 渠道的 prerelease/version_type 不匹配"
+              exit 1
+            }
+            ;;
+          rc|beta|alpha|nightly)
+            [ "${INTERIOR_PRERELEASE}" = "true" ] && [ "${INTERIOR_VERSION_TYPE}" = "预发布" ] || {
+              echo "❌ ${INTERIOR_CHANNEL} 渠道的 prerelease/version_type 不匹配"
+              exit 1
+            }
+            ;;
+          *)
+            echo "❌ 未知发布渠道：${INTERIOR_CHANNEL}"
+            exit 1
+            ;;
+        esac
+
+        # 时间戳版本不是三段数字，version_base 允许为空；非空时必须是 X.Y.Z。
+        if [ -n "${INTERIOR_VERSION_BASE:-}" ]; then
+          printf '%s' "${INTERIOR_VERSION_BASE}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || {
+            echo "❌ version_base 不是三段数字：${INTERIOR_VERSION_BASE}"
+            exit 1
+          }
+        fi
+
+        echo "版本元数据（release-version 插件 parse 输出）"
+        echo "  tag          = ${INTERIOR_VERSION}"
+        echo "  version      = ${INTERIOR_VERSION_NUM}"
+        echo "  prerelease   = ${INTERIOR_PRERELEASE}"
+        echo "  version_type = ${INTERIOR_VERSION_TYPE}"
+        echo "  channel      = ${INTERIOR_CHANNEL}"
+        echo "  version_base = ${INTERIOR_VERSION_BASE:-<空>}"
+        echo "  version_pkg  = ${INTERIOR_VERSION_PKG}"
 
     - name: 生成 Release 正文
       image: docker.cnb.cool/dtapp/plugins/release-changelog:latest
@@ -155,6 +226,22 @@
         out_file: release_body.md
         fetch_tags: true
         fetch_history: true
+
+    # 把 7 个解析输出固化进 Release 正文：渠道、基版本与打包版本对发行版用户是有效信息。
+    - name: 追加版本元数据
+      script: |
+        set -eu
+        {
+          printf '\n---\n\n## 版本元数据\n\n'
+          printf '| 字段 | 值 |\n| --- | --- |\n'
+          printf '| tag | `%s` |\n' "${INTERIOR_VERSION}"
+          printf '| version | `%s` |\n' "${INTERIOR_VERSION_NUM}"
+          printf '| version_type | %s |\n' "${INTERIOR_VERSION_TYPE}"
+          printf '| channel | `%s` |\n' "${INTERIOR_CHANNEL}"
+          printf '| version_base | `%s` |\n' "${INTERIOR_VERSION_BASE}"
+          printf '| version_pkg | `%s` |\n' "${INTERIOR_VERSION_PKG}"
+          printf '| prerelease | `%s` |\n' "${INTERIOR_PRERELEASE}"
+        } >> release_body.md
 
     # 两个 git:release 用 if 互斥，覆盖「正式版 / 预发布」两种口径：
     #   正式版（版本号无后缀）                  -> preRelease: false、latest: true
@@ -173,7 +260,7 @@
         [ "${INTERIOR_PRERELEASE:-}" != "true" ]
       options:
         tag: ${INTERIOR_VERSION}
-        title: 'IPVibe ${INTERIOR_VERSION}'
+        title: 'IPVibe ${INTERIOR_VERSION}（${INTERIOR_VERSION_TYPE}）'
         descriptionFromFile: release_body.md
         overlying: false
         preRelease: false
@@ -185,7 +272,7 @@
         [ "${INTERIOR_PRERELEASE:-}" = "true" ]
       options:
         tag: ${INTERIOR_VERSION}
-        title: 'IPVibe ${INTERIOR_VERSION} (预发布)'
+        title: 'IPVibe ${INTERIOR_VERSION}（${INTERIOR_VERSION_TYPE}）'
         descriptionFromFile: release_body.md
         overlying: false
         preRelease: true
@@ -239,7 +326,12 @@
         key: release-version-gate
       exports:
         tag: INTERIOR_VERSION
+        version: INTERIOR_VERSION_NUM
         prerelease: INTERIOR_PRERELEASE
+        version_type: INTERIOR_VERSION_TYPE
+        channel: INTERIOR_CHANNEL
+        version_base: INTERIOR_VERSION_BASE
+        version_pkg: INTERIOR_VERSION_PKG
 
     - name: 等待 Release 发布
       type: cnb:await
@@ -279,9 +371,10 @@
     - name: 输出公告结果
       script: |
         if [ "${ANNOUNCEMENT_COMMENT_STATUS:-}" = "skipped" ] && [ -z "${ANNOUNCEMENT_ISSUE_NUMBER:-}" ]; then
-          echo "版本命中 skip_versions，跳过发版公告"
+          echo "版本命中 skip_versions（渠道 ${INTERIOR_CHANNEL}），跳过发版公告"
         else
           echo "公告 Issue: #${ANNOUNCEMENT_ISSUE_NUMBER:-}（${ANNOUNCEMENT_ISSUE_ACTION:-}），评论：${ANNOUNCEMENT_COMMENT_STATUS:-}"
+          echo "渠道：${INTERIOR_CHANNEL}（${INTERIOR_VERSION_TYPE}），基版本 ${INTERIOR_VERSION_BASE:-<空>}，打包版本 ${INTERIOR_VERSION_PKG}"
         fi
 
 '**':

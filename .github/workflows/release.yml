@@ -61,7 +61,12 @@ jobs:
       contents: read # 门禁只读仓库与 Tag，不授予写权限
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      version_type: ${{ steps.version.outputs.version_type }}
+      channel: ${{ steps.version.outputs.channel }}
+      version_base: ${{ steps.version.outputs.version_base }}
+      version_pkg: ${{ steps.version.outputs.version_pkg }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -130,7 +135,12 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs['version-gate'].outputs.tag }}
+          VERSION_NUM: ${{ needs['version-gate'].outputs.version }}
           PRERELEASE: ${{ needs['version-gate'].outputs.prerelease }}
+          VERSION_TYPE: ${{ needs['version-gate'].outputs.version_type }}
+          CHANNEL: ${{ needs['version-gate'].outputs.channel }}
+          VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
+          VERSION_PKG: ${{ needs['version-gate'].outputs.version_pkg }}
         run: |
           set -euo pipefail
 
@@ -142,12 +152,10 @@ jobs:
           [ -n "${BUILD_TIME}" ] || BUILD_TIME="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
           echo "构建时间: ${BUILD_TIME}"
 
+          echo "版本元数据: tag=${TAG} version=${VERSION_NUM} prerelease=${PRERELEASE} version_type=${VERSION_TYPE} channel=${CHANNEL} version_base=${VERSION_BASE} version_pkg=${VERSION_PKG}"
+
           PROJECT_NAME="IPVibe"
-          if [ "${PRERELEASE}" = "true" ]; then
-            RELEASE_TITLE="${PROJECT_NAME} ${TAG} (预发布)"
-          else
-            RELEASE_TITLE="${PROJECT_NAME} ${TAG}"
-          fi
+          RELEASE_TITLE="${PROJECT_NAME} ${TAG} (${VERSION_TYPE})"
 
           {
             echo "interior_version=${TAG}"
@@ -327,6 +335,32 @@ jobs:
           fetch_tags: false
           fetch_history: false
 
+      # 把 7 个解析输出固化进 Release 正文：渠道、基版本与打包版本对发行版用户是有效信息。
+      - name: 追加版本元数据
+        shell: bash
+        env:
+          BODY_FILE: ${{ steps.changelog.outputs.body_file }}
+          TAG: ${{ needs.prepare.outputs.interior_version }}
+          VERSION_NUM: ${{ needs['version-gate'].outputs.version }}
+          PRERELEASE: ${{ needs['version-gate'].outputs.prerelease }}
+          VERSION_TYPE: ${{ needs['version-gate'].outputs.version_type }}
+          CHANNEL: ${{ needs['version-gate'].outputs.channel }}
+          VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
+          VERSION_PKG: ${{ needs['version-gate'].outputs.version_pkg }}
+        run: |
+          set -euo pipefail
+          {
+            printf '\n---\n\n## 版本元数据\n\n'
+            printf '| 字段 | 值 |\n| --- | --- |\n'
+            printf '| tag | `%s` |\n' "${TAG}"
+            printf '| version | `%s` |\n' "${VERSION_NUM}"
+            printf '| version_type | %s |\n' "${VERSION_TYPE}"
+            printf '| channel | `%s` |\n' "${CHANNEL}"
+            printf '| version_base | `%s` |\n' "${VERSION_BASE}"
+            printf '| version_pkg | `%s` |\n' "${VERSION_PKG}"
+            printf '| prerelease | `%s` |\n' "${PRERELEASE}"
+          } >> "${BODY_FILE}"
+
       - name: 发布 Release
         uses: softprops/action-gh-release@v3
         with:
@@ -371,6 +405,27 @@ jobs:
           ref: ${{ needs.prepare.outputs.commit_full }}
           fetch-depth: 0
 
+      - name: 记录版本元数据
+        shell: bash
+        env:
+          VERSION_TYPE: ${{ needs['version-gate'].outputs.version_type }}
+          CHANNEL: ${{ needs['version-gate'].outputs.channel }}
+          VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
+          VERSION_PKG: ${{ needs['version-gate'].outputs.version_pkg }}
+        run: |
+          {
+            echo '## 发版公告版本元数据'
+            echo ''
+            echo '| 字段 | 值 |'
+            echo '| --- | --- |'
+            echo "| version | \`${VERSION}\` |"
+            echo "| version_type | ${VERSION_TYPE} |"
+            echo "| channel | \`${CHANNEL}\` |"
+            echo "| version_base | \`${VERSION_BASE}\` |"
+            echo "| version_pkg | \`${VERSION_PKG}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "公告渠道: ${CHANNEL}（${VERSION_TYPE}），基版本 ${VERSION_BASE}，打包版本 ${VERSION_PKG}"
+
       - name: 生成发版公告正文
         id: changelog
         uses: dtapps/release-changelog-action@v1.0.14
@@ -409,6 +464,9 @@ jobs:
         if: ${{ env.SERVERCHAN_SENDKEY != '' }}
         env:
           SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          VERSION_TYPE: ${{ needs['version-gate'].outputs.version_type }}
+          CHANNEL: ${{ needs['version-gate'].outputs.channel }}
+          VERSION_BASE: ${{ needs['version-gate'].outputs.version_base }}
         shell: bash
         run: |
           # 支持两种 ServerChan3 key：
@@ -432,13 +490,11 @@ jobs:
           RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
           CNB_RELEASE_URL="https://cnb.cool/dtapp/ip_vibe/-/releases/tag/${TAG}"
 
-          TITLE="IPVibe ${TAG} 构建完成"
-          TAGS="IPVibe|stable"
-          if [ "${{ needs.prepare.outputs.pre_release }}" = "true" ]; then
-            TITLE="IPVibe ${TAG} (预发布) 构建完成"
-            TAGS="IPVibe|prerelease"
-          fi
+          TITLE="IPVibe ${TAG} (${VERSION_TYPE}) 构建完成"
+          TAGS="IPVibe|${CHANNEL}"
           DESP="**版本**: \`${TAG}\`  "$'\n'
+          DESP="${DESP}**版本类型**: ${VERSION_TYPE}（渠道 \`${CHANNEL}\`）  "$'\n'
+          DESP="${DESP}**基版本**: \`${VERSION_BASE}\`  "$'\n'
           DESP="${DESP}**构建时间**: ${BUILD_TIME_CN}  "$'\n'
           DESP="${DESP}**Git 提交**: ${{ needs.prepare.outputs.commit_short }}  "$'\n'
           DESP="${DESP}**GitHub Release**: [${TAG}](${RELEASE_URL})  "$'\n'

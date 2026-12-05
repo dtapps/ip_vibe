@@ -26,7 +26,12 @@ jobs:
       contents: read
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      version_type: ${{ steps.version.outputs.version_type }}
+      channel: ${{ steps.version.outputs.channel }}
+      version_base: ${{ steps.version.outputs.version_base }}
+      version_pkg: ${{ steps.version.outputs.version_pkg }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -73,13 +78,20 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.version-gate.outputs.tag }}
+          VERSION_NUM: ${{ needs.version-gate.outputs.version }}
+          PRERELEASE: ${{ needs.version-gate.outputs.prerelease }}
+          VERSION_TYPE: ${{ needs.version-gate.outputs.version_type }}
+          CHANNEL: ${{ needs.version-gate.outputs.channel }}
+          VERSION_BASE: ${{ needs.version-gate.outputs.version_base }}
+          VERSION_PKG: ${{ needs.version-gate.outputs.version_pkg }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           case "${TAG}" in
             *+*) echo "OCI Chart 标签不支持 + 字符：${TAG}" >&2; exit 1 ;;
           esac
-          chart_version="${TAG#v}"
+          # Chart version 必须是 semver：用去掉 v 的 version；version_pkg 含 ~ 只能进注解。
+          chart_version="${VERSION_NUM}"
           repository="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           image_repository="ghcr.io/${repository}"
           chart_repository="ghcr.io/${repository}/charts"
@@ -89,6 +101,16 @@ jobs:
           cp -R charts/ip_vibe "${chart_dir}"
           sed -i "s|^  repository: .*|  repository: ${image_repository}|" "${chart_dir}/values.yaml"
           grep -Fq "repository: ${image_repository}" "${chart_dir}/values.yaml"
+
+          # Chart.yaml 固化版本元数据，helm show chart 可反查渠道与打包版本。
+          {
+            printf '\nannotations:\n'
+            printf '  dev.ipvibe/release-type: "%s"\n' "${VERSION_TYPE}"
+            printf '  dev.ipvibe/release-channel: "%s"\n' "${CHANNEL}"
+            printf '  dev.ipvibe/prerelease: "%s"\n' "${PRERELEASE}"
+            printf '  dev.ipvibe/package-base: "%s"\n' "${VERSION_BASE}"
+            printf '  dev.ipvibe/package-version: "%s"\n' "${VERSION_PKG}"
+          } >> "${chart_dir}/Chart.yaml"
 
           helm lint "${chart_dir}"
           mkdir -p dist/helm
@@ -102,6 +124,17 @@ jobs:
           helm push "dist/helm/ip-vibe-${chart_version}.tgz" "oci://${chart_repository}"
 
           {
+            echo '## 版本元数据'
+            echo ''
+            echo '| 字段 | 值 |'
+            echo '| --- | --- |'
+            echo "| tag | \`${TAG}\` |"
+            echo "| version | \`${VERSION_NUM}\` |"
+            echo "| version_type | ${VERSION_TYPE} |"
+            echo "| channel | \`${CHANNEL}\` |"
+            echo "| version_base | \`${VERSION_BASE}\` |"
+            echo "| version_pkg | \`${VERSION_PKG}\` |"
+            echo ''
             echo '## Helm Chart 推送完成'
             echo ''
             printf '%s\n' "Chart: \`${chart_repository}/ip-vibe\`"
