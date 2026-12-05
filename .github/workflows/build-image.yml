@@ -64,7 +64,12 @@ jobs:
       contents: read # 门禁只读仓库与 Tag，不授予写权限
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      version_type: ${{ steps.version.outputs.version_type }}
+      channel: ${{ steps.version.outputs.channel }}
+      version_base: ${{ steps.version.outputs.version_base }}
+      version_pkg: ${{ steps.version.outputs.version_pkg }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -138,7 +143,6 @@ jobs:
           commit_full="$(git rev-parse HEAD)"
           commit_short="$(git rev-parse --short HEAD)"
           echo "构建 commit: ${commit_short} (${commit_full})"
-          echo "门禁版本: ${TAG}"
 
           echo "version=${TAG}" >> "$GITHUB_OUTPUT"
           echo "pre_release=${PRERELEASE}" >> "$GITHUB_OUTPUT"
@@ -274,6 +278,7 @@ jobs:
         env:
           TAG: ${{ needs.binaries.outputs.version }}
           PRE_RELEASE: ${{ needs.binaries.outputs.pre_release }}
+          CHANNEL: ${{ needs.version-gate.outputs.channel }}
         run: |
           set -euo pipefail
 
@@ -288,7 +293,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           for svc in backend reporter forwarder; do
-            tags="${registry}/${svc}:${TAG}"
+            # 版本标签 + 渠道别名（stable/rc/beta/alpha/nightly）
+            tags="${registry}/${svc}:${TAG},${registry}/${svc}:${CHANNEL}"
             if [ "${PRE_RELEASE}" = "false" ]; then
               tags="${tags},${registry}/${svc}:latest"
             else
@@ -319,6 +325,12 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ env.BACKEND_TAGS }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.version-gate.outputs.version }}
+            dev.ipvibe.release.channel=${{ needs.version-gate.outputs.channel }}
+            dev.ipvibe.release.type=${{ needs.version-gate.outputs.version_type }}
+            dev.ipvibe.package.base=${{ needs.version-gate.outputs.version_base }}
+            dev.ipvibe.package.version=${{ needs.version-gate.outputs.version_pkg }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
@@ -330,6 +342,12 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ env.REPORTER_TAGS }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.version-gate.outputs.version }}
+            dev.ipvibe.release.channel=${{ needs.version-gate.outputs.channel }}
+            dev.ipvibe.release.type=${{ needs.version-gate.outputs.version_type }}
+            dev.ipvibe.package.base=${{ needs.version-gate.outputs.version_base }}
+            dev.ipvibe.package.version=${{ needs.version-gate.outputs.version_pkg }}
           cache-from: type=gha,scope=reporter
           cache-to: type=gha,mode=max,scope=reporter
 
@@ -341,6 +359,12 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ env.FORWARDER_TAGS }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.version-gate.outputs.version }}
+            dev.ipvibe.release.channel=${{ needs.version-gate.outputs.channel }}
+            dev.ipvibe.release.type=${{ needs.version-gate.outputs.version_type }}
+            dev.ipvibe.package.base=${{ needs.version-gate.outputs.version_base }}
+            dev.ipvibe.package.version=${{ needs.version-gate.outputs.version_pkg }}
           cache-from: type=gha,scope=forwarder
           cache-to: type=gha,mode=max,scope=forwarder
 
@@ -364,6 +388,9 @@ jobs:
         if: ${{ env.SERVERCHAN_SENDKEY != '' }}
         env:
           SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          VERSION_TYPE: ${{ needs.version-gate.outputs.version_type }}
+          CHANNEL: ${{ needs.version-gate.outputs.channel }}
+          VERSION_BASE: ${{ needs.version-gate.outputs.version_base }}
         shell: bash
         run: |
           # 支持两种 ServerChan3 key：
@@ -390,14 +417,12 @@ jobs:
           FORWARDER_TAGS="${{ needs.image.outputs.forwarder_tags }}"
           CNB_IMAGE_BASE="docker.cnb.cool/dtapp/ip_vibe"
 
-          TITLE="IPVibe ${TAG} 镜像构建完成"
-          TAGS="IPVibe|stable"
-          if [ "${{ needs.binaries.outputs.pre_release }}" = "true" ]; then
-            TITLE="IPVibe ${TAG} (预发布) 镜像构建完成"
-            TAGS="IPVibe|prerelease"
-          fi
+          TITLE="IPVibe ${TAG} (${VERSION_TYPE}) 镜像构建完成"
+          TAGS="IPVibe|${CHANNEL}"
 
           DESP="**版本**: \`${TAG}\`  "$'\n'
+          DESP="${DESP}**版本类型**: ${VERSION_TYPE}（渠道 \`${CHANNEL}\`）  "$'\n'
+          DESP="${DESP}**基版本**: \`${VERSION_BASE}\`  "$'\n'
           DESP="${DESP}**构建时间**: ${BUILD_TIME_CN}  "$'\n'
           DESP="${DESP}**Git 提交**: ${{ needs.binaries.outputs.commit_short }}  "$'\n'
           DESP="${DESP}**GHCR 镜像**:  "$'\n'

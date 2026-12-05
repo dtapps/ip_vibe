@@ -13,8 +13,13 @@
         fetch_tags: true
         nightly_fallback: prerelease_bump
       exports:
-        tag: INTERIOR_VERSION
-        prerelease: INTERIOR_PRERELEASE
+        tag: INTERIOR_VERSION # 归一化 Tag
+        version: INTERIOR_VERSION_NUM # 去掉 v：OCI 注解 version
+        prerelease: INTERIOR_PRERELEASE # 布尔门禁：是否推 latest
+        version_type: INTERIOR_VERSION_TYPE # 正式版 / 预发布
+        channel: INTERIOR_CHANNEL # 渠道别名标签
+        version_base: INTERIOR_VERSION_BASE # 三段基版本：OCI 注解
+        version_pkg: INTERIOR_VERSION_PKG # ~ 版本：OCI 注解
 
     - name: 校验版本号与 tag
       image: docker.cnb.cool/dtapp/plugins/release-version:latest
@@ -23,8 +28,6 @@
         version: ${INTERIOR_VERSION}
         fetch_tags: true
         allow_existing_nightly: true
-      exports:
-        validated: VERSION_VALIDATED
 
     - name: 通知版本门禁通过
       type: cnb:resolve
@@ -32,8 +35,12 @@
         key: build-oci-version-gate
         data:
           tag: $INTERIOR_VERSION
+          version: $INTERIOR_VERSION_NUM
           prerelease: $INTERIOR_PRERELEASE
-          validated: $VERSION_VALIDATED
+          version_type: $INTERIOR_VERSION_TYPE
+          channel: $INTERIOR_CHANNEL
+          version_base: $INTERIOR_VERSION_BASE
+          version_pkg: $INTERIOR_VERSION_PKG
 
 .build_oci: &build_oci
   name: 发布 OCI 制品
@@ -55,8 +62,12 @@
         key: build-oci-version-gate
       exports:
         tag: INTERIOR_VERSION
+        version: INTERIOR_VERSION_NUM
         prerelease: INTERIOR_PRERELEASE
-        validated: VERSION_VALIDATED
+        version_type: INTERIOR_VERSION_TYPE
+        channel: INTERIOR_CHANNEL
+        version_base: INTERIOR_VERSION_BASE
+        version_pkg: INTERIOR_VERSION_PKG
 
     - name: 同步脚本
       script: |
@@ -64,18 +75,12 @@
         git checkout -- scripts/ci
         make fetch-scripts
 
-    - name: 检查门禁数据
+    - name: 检查 OCI 标签字符
       script: |
         set -eu
-        [ "${VERSION_VALIDATED:-}" = "true" ] || {
-          echo "OCI 版本门禁未通过"
-          exit 1
-        }
-        : "${INTERIOR_VERSION:?版本门禁没有传回 tag}"
         case "${INTERIOR_VERSION}" in
           *+*) echo "OCI 标签不支持 + 字符：${INTERIOR_VERSION}" >&2; exit 1 ;;
         esac
-        echo "版本门禁通过：${INTERIOR_VERSION}（预发布：${INTERIOR_PRERELEASE}）"
 
     - name: 安装全部 Go 依赖
       script: make deps-go
@@ -135,11 +140,19 @@
 
         for service in backend reporter forwarder; do
           artifact="${CNB_OCI_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/${service}"
-          target="${artifact}:${INTERIOR_VERSION}"
+          # 版本标签 + 渠道别名（stable/rc/beta/alpha/nightly）；只有正式版再覆盖 latest。
+          target="${artifact}:${INTERIOR_VERSION},${INTERIOR_CHANNEL}"
           if [ "${INTERIOR_PRERELEASE}" = "false" ]; then
             target="${target},latest"
           fi
-          oras push "${target}" "dist/oci/${service}"
+          oras push \
+            --annotation "org.opencontainers.image.version=${INTERIOR_VERSION_NUM}" \
+            --annotation "org.opencontainers.image.ref.name=${INTERIOR_VERSION}" \
+            --annotation "dev.ipvibe.release.channel=${INTERIOR_CHANNEL}" \
+            --annotation "dev.ipvibe.release.type=${INTERIOR_VERSION_TYPE}" \
+            --annotation "dev.ipvibe.package.base=${INTERIOR_VERSION_BASE}" \
+            --annotation "dev.ipvibe.package.version=${INTERIOR_VERSION_PKG}" \
+            "${target}" "dist/oci/${service}"
           echo "已推送 OCI 制品：${target}"
         done
 
