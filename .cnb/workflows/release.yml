@@ -156,43 +156,40 @@
         fetch_tags: true
         fetch_history: true
 
-    # 生成 Release 选项文件，供 git:release 的 optionsFrom 读取。
+    # 两个 git:release 用 if 互斥，覆盖「正式版 / 预发布」两种口径：
+    #   正式版（版本号无后缀）                  -> preRelease: false、latest: true
+    #   预发布（带 rc/beta/alpha/nightly 后缀） -> preRelease: true、latest: false
     #
-    # 为什么不用 options 里的 ${INTERIOR_PRERELEASE} 直接插值：preRelease 的类型是严格的
-    # Boolean（对比 latest 明确允许 "true"|"false" 字符串），而变量替换产出的是字符串
-    # "false"，字符串在布尔位置上容易被当成真值，导致正式版也被勾成预发布。
-    # 走 optionsFrom 读到的是 JSON 里真正的布尔值，没有这个歧义。
-    # descriptionFromFile 同理：正文里有反引号、管道符和换行，塞进插值里容易被转义毁掉。
-    - name: 生成 Release 选项文件
-      script: |
-        set -eu
-        # 空值写进配置后 git:release 会当成脏配置，报错还落在「发布」那一步，
-        # 跟真正的原因隔了三屏。空就直接死在这一步。
-        : "${INTERIOR_VERSION:?INTERIOR_VERSION 为空——第一步没跑成功}"
-        : "${INTERIOR_PRERELEASE:?INTERIOR_PRERELEASE 为空——第一步没跑成功}"
-
-        # 标题与 GitHub 侧同口径：「IPVibe <版本号>」，预发布再加 (预发布) 后缀；
-        # tag 仍是纯版本号，不要动
-        project_name="IPVibe"
-        if [ "${INTERIOR_PRERELEASE}" = "true" ]; then
-          release_title="${project_name} ${INTERIOR_VERSION} (预发布)"
-          prerelease_json=true
-        else
-          release_title="${project_name} ${INTERIOR_VERSION}"
-          prerelease_json=false
-        fi
-
-        printf '{\n  "tag": "%s",\n  "title": "%s",\n  "descriptionFromFile": "release_body.md",\n  "preRelease": %s\n}\n' \
-          "${INTERIOR_VERSION}" "${release_title}" "${prerelease_json}" > ./.cnb-release-options.json
-        cat ./.cnb-release-options.json
-
-    # https://docs.cnb.cool/zh/build/internal-steps/git/release.html
-    # tag / title / preRelease / descriptionFromFile 全部来自上一步写出的 JSON。
-    # ⚠️ 参数名是 preRelease（驼峰），不是 prerelease —— 写成小写会被静默忽略。
-    # 版本号带 -rc / -beta / -alpha / -nightly 后缀才勾选「预发布」，正式版不勾，不接受人工输入。
-    - name: 创建 Release
+    # preRelease 的类型是严格的 Boolean，所以直接写 YAML 字面量 true / false，
+    # 不用 ${...} 插值（插值产出的是字符串 "false"，在布尔位置上容易被当成真值）。
+    # 正文仍用 descriptionFromFile 指向上一步生成的文件，不做插值。
+    # ⚠️ 参数名是 preRelease（驼峰），不是 prerelease。
+    # overlying: false 是非叠加模式：同名 Release 已存在时先删除、再重新创建。
+    # 走哪个 step 只取决于版本号有没有后缀（后缀由门禁解析，不接受人工勾选）。
+    - name: 创建 Release（正式版）
       type: git:release
-      optionsFrom: ./.cnb-release-options.json
+      # CNB 的 if 是一段 shell，退出码 0 才执行本 stage。
+      if: |
+        [ "${INTERIOR_PRERELEASE:-}" != "true" ]
+      options:
+        tag: ${INTERIOR_VERSION}
+        title: "IPVibe ${INTERIOR_VERSION}"
+        descriptionFromFile: release_body.md
+        overlying: false
+        preRelease: false
+        latest: true
+
+    - name: 创建 Release（预发布）
+      type: git:release
+      if: |
+        [ "${INTERIOR_PRERELEASE:-}" = "true" ]
+      options:
+        tag: ${INTERIOR_VERSION}
+        title: "IPVibe ${INTERIOR_VERSION} (预发布)"
+        descriptionFromFile: release_body.md
+        overlying: false
+        preRelease: true
+        latest: false
 
     # https://docs.cnb.cool/zh/plugin/public/cnbcool/attachments.html
     - name: 上传 Release 附件
