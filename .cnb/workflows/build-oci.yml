@@ -143,11 +143,6 @@
           echo "已推送 OCI 制品：${target}"
         done
 
-master:
-  'crontab: 0 0 * * *':
-    - *oci_version_gate
-    - *build_oci
-
 '**':
   web_trigger_publish_oci:
     - *oci_version_gate

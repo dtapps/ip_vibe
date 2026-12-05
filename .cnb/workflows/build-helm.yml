@@ -96,11 +96,6 @@
         helm push "dist/helm/ip-vibe-${chart_version}.tgz" \
           "oci://${CNB_HELM_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}"
 
-master:
-  'crontab: 0 0 * * *':
-    - *helm_version_gate
-    - *build_helm
-
 '**':
   web_trigger_publish_helm:
     - *helm_version_gate

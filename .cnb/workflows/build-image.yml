@@ -220,13 +220,6 @@
           docker push "${INTERIOR_FORWARDER_DOCKER_IMAGE_LATEST}"
         fi
 
-master:
-  # 与 CNB Release 同时运行：每天北京时间 00:00，定时事件默认构建 nightly。
-  # 同一事件下两条流水线：门禁先解析校验并 resolve，打包流水线 await 后才构建。
-  'crontab: 0 0 * * *':
-    - *version_gate
-    - *build_docker_image
-
 '**':
   # 手动触发：页面自定义按钮「打包 Docker 镜像」（预发布看版本号后缀，页面不再有勾选框）
   web_trigger_build_docker_image:
