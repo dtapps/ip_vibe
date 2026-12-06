@@ -383,7 +383,7 @@ jobs:
 
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1.0.2
+        uses: dtapps/release-announce-action@v1.1.0
         with:
           mode: discussions # 发布目标：`issue` / `discussions`
           token: ${{ secrets.ANNOUNCEMENT_TOKEN || secrets.GITHUB_TOKEN }} # 默认 GITHUB_TOKEN；读不到 Discussions 时用 PAT 覆盖
