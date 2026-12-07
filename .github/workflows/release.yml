@@ -315,7 +315,7 @@ jobs:
 
       - name: 生成 Release 正文
         id: changelog
-        uses: dtapps/release-changelog-action@v1.1.0
+        uses: dtapps/release-changelog-action@v1.1.1
         with:
           mode: release
           version: ${{ needs.prepare.outputs.interior_version }}
@@ -373,7 +373,7 @@ jobs:
 
       - name: 生成发版公告正文
         id: changelog
-        uses: dtapps/release-changelog-action@v1.1.0
+        uses: dtapps/release-changelog-action@v1.1.1
         with:
           mode: discussions # 输出模式：`changelog`（仅变更内容）/ `release`（完整正文）/ `issue`（发布信息 + 变更内容）/ `discussions`（同 `issue`）
           version: ${{ env.VERSION }} # 当前版本，如 v1.2.3 / v1.2.3-rc.1 / v1.2.4-nightly.20260101
