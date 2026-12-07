@@ -164,16 +164,12 @@ jobs:
               cp "${file}" "${artifact_dir}/"
             done
 
-            (
-              cd "${artifact_dir}"
-              for file in *; do
-                if [ "${file}" = "SHA256SUMS" ]; then
-                  continue
-                fi
-                sha256sum "${file}"
-              done > SHA256SUMS
-              sha256sum -c SHA256SUMS
-            )
+            # 逐服务重算校验和：模板脚本（make fetch-scripts 同步）默认排除 SHA256SUMS 自身、
+            # 输出裸文件名并按名排序，生成后自带 sha256sum -c 自校验。
+            # 元数据变量显式置空：非空会往清单追加 "# build_time=..." 注释行，
+            # 而 BusyBox 的 sha256sum -c（Alpine 用户）不认注释。
+            BUILD_TIME= GIT_COMMIT= CHANNEL= VERSION_PKG= \
+              sh scripts/ci/generate-sha256sums.sh "${artifact_dir}"
           done
 
       - name: 上传 OCI 制品
