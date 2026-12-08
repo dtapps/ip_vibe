@@ -96,17 +96,18 @@ bash scripts/ci/resolve-prerelease.sh --self-test
 
 产物分两类，都落在 `dist/`：
 
-- **压缩包**：3 个服务 × 6 个平台 = 18 个（linux/windows/darwin × amd64/arm64）；
+- **压缩包**：IPVibeBackend 2 个（仅 Linux）+ IPVibeReporter / IPVibeForwarder 各 6 个（linux/darwin/windows × amd64/arm64）= 14 个；
 - **Linux 系统包**：3 个服务 × 2 个架构（amd64/arm64）× 4 种格式（deb/rpm/apk/pkg.tar.zst）= 24 个；
-- `SHA256SUMS` 覆盖全部 42 个文件，GitHub 与 CNB 的 Release 都带它。
+- `SHA256SUMS` 覆盖全部 38 个文件，GitHub 与 CNB 的 Release 都带它。
 
-| 服务                           | 平台                                                                               | 压缩格式                    |
-|--------------------------------|------------------------------------------------------------------------------------|-----------------------------|
-| backend / reporter / forwarder | linux/amd64、linux/arm64、windows/amd64、windows/arm64、darwin/amd64、darwin/arm64 | Windows 为 zip，其余 tar.gz |
+| 服务                             | 平台                                                                               | 压缩格式                    |
+|----------------------------------|------------------------------------------------------------------------------------|-----------------------------|
+| IPVibeBackend                    | linux/amd64、linux/arm64                                                           | tar.gz                      |
+| IPVibeReporter / IPVibeForwarder | linux/amd64、linux/arm64、windows/amd64、windows/arm64、darwin/amd64、darwin/arm64 | Windows 为 zip，其余 tar.gz |
 
-系统包（由 nFPM 生成）只覆盖 linux/amd64 与 linux/arm64：`.deb`（Debian/Ubuntu）、`.rpm`（Fedora/RHEL/openSUSE）、`.apk`（Alpine）、`.pkg.tar.zst`（Arch Linux）。包名与二进制名一致（`backend` / `reporter` / `forwarder`），直接装在 `/usr/bin`；预发布版本的 `-rc/-beta/-nightly` 后缀由 nFPM 拆成 pre-release（deb/rpm 用 `~`、apk 用 `_`）。
+系统包（由 nFPM 生成）只覆盖 linux/amd64 与 linux/arm64：`.deb`（Debian/Ubuntu）、`.rpm`（Fedora/RHEL/openSUSE）、`.apk`（Alpine）、`.pkg.tar.zst`（Arch Linux）。包名与二进制名一致（`IPVibeBackend` / `IPVibeReporter` / `IPVibeForwarder`），直接装在 `/usr/bin`；预发布版本的 `-rc/-beta/-nightly` 后缀由 nFPM 拆成 pre-release（deb/rpm 用 `~`、apk 用 `_`）。
 
-命名 `{service}-{os}-{arch}[.exe]`。版本号、Git Commit、构建时间通过 ldflags 注入 `vibe_ip/internal/global`；构建走 GoReleaser（`.goreleaser.yaml`，`CGO_ENABLED=0` 静态链接、`-trimpath`、`-buildvcs=false`），`make goreleaser-release` 产出全平台 `dist/`；镜像与 OCI 用 `make goreleaser-linux-release`，只编 Linux amd64/arm64。本地无 tag 时用 `make goreleaser-snapshot`。本地（非 `CI=true`）快照走 `goreleaser build --single-target`（该参数只有 `build` 有，`release` 不支持），只编当前平台、不出压缩包与系统包；要本地出全平台产物用 `CI=true make goreleaser-snapshot`。前置的前端构建由 GoReleaser 的 `before` hook 调用 `make build-frontend` 完成（go:embed 顺序不能反）。
+命名 `<APP>-<RawVersion>-<os>-<arch>`（`<APP>` 即 IPVibeBackend / IPVibeReporter / IPVibeForwarder，RawVersion 是 tag 去掉 `v` 前缀的原始串，Windows 归档不带 `.exe` 后缀）；deb/rpm/apk/pkg.tar.zst 的文件名版本按格式另有规则（见 `.goreleaser.yaml` 头部注释）。版本号、Git Commit、构建时间通过 ldflags 注入 `vibe_ip/internal/global`；构建走 GoReleaser（`CGO_ENABLED=0` 静态链接、`-trimpath`、`-buildvcs=false`），`make goreleaser-release` 产出全平台 `dist/`；镜像与 OCI 用 `make goreleaser-linux-release`（`--config .goreleaser-linux.yaml`，主配置过滤掉 darwin/windows 后的 Linux 子集），只编 Linux amd64/arm64。本地无 tag 时用 `make goreleaser-snapshot`。本地（非 `CI=true`）快照走 `goreleaser build --single-target`（该参数只有 `build` 有，`release` 不支持），只编当前平台、不出压缩包与系统包；要本地出全平台产物用 `CI=true make goreleaser-snapshot`。前置的前端构建由 GoReleaser 的 `before` hook 调用 `make build-frontend` 完成（go:embed 顺序不能反）。
 
 ### 3.1 GitHub（`release.yml`：手动 workflow_dispatch + 每天定时）
 
@@ -116,8 +117,8 @@ job 分四段，其余 job 均显式 `needs: version-gate`：
 
 1. **version-gate**（宿主机，`runs-on: ubuntu-26.04`，`permissions: contents: read`）：`fetch-depth: 0` 拉全量 tag 历史 → `dtapps/release-version-action@main` 归一化版本号、推导 nightly 并校验 Tag；`nightly_fallback: prerelease_bump`，即无正式版时取最大预发布基版本再加一。Docker Action 不放在容器 job 内，因为容器 job 没有 Docker daemon。门禁失败时 build / release / announce / notify 全部不运行。
 2. **prepare**（CI 镜像容器）：读取 `version-gate` job 输出，生成 TAG / 是否预发布 / 标题 / commit / 构建时间。GitHub 与 CNB 的标题同口径：`IPVibe <TAG>`（预发布再加 `(预发布)` 后缀）；tag 本身仍是纯版本号。
-3. **build**（CI 镜像容器）：三类缓存（Go module、Go build、pnpm store）→ `make deps` → `make goreleaser-release`（GoReleaser 的 `before` hook 先 `make build-frontend`，再编译三服务 × 六平台、产出 24 个 Linux 系统包并生成 `dist/SHA256SUMS`）→ 校验 `SHA256SUMS` 非空且覆盖全部实际产物（不比对数量，产物矩阵调整不会卡发版）→ 上传 artifact。
-4. **release**：`fetch-depth: 0` 拉全量 tag 历史（changelog 要按 tag 算对比基准）→ `scripts/ci/release-changelog.sh` 生成更新内容（§3.3）→ `scripts/ci/render-release-body.sh` 渲染正文 → 删除同名旧 Release（仅 nightly 同日重跑会命中，调用 `scripts/ci/delete-release.sh --platform github --tag`）→ `softprops/action-gh-release` 建 tag、上传 43 个附件（18 压缩包 + 24 系统包 + `SHA256SUMS`）→ **清理旧 nightly Release（只保留最近 3 个，同样走 `delete-release.sh --keep 3`）**。
+3. **build**（CI 镜像容器）：三类缓存（Go module、Go build、pnpm store）→ `make deps` → `make goreleaser-release`（GoReleaser 的 `before` hook 先 `make build-frontend`，再编译 3 服务（IPVibeBackend 仅 Linux）× amd64/arm64、产出 24 个 Linux 系统包并生成 `dist/SHA256SUMS`）→ 校验 `SHA256SUMS` 非空且覆盖全部实际产物（不比对数量，产物矩阵调整不会卡发版）→ 上传 artifact。
+4. **release**：`fetch-depth: 0` 拉全量 tag 历史（changelog 要按 tag 算对比基准）→ `scripts/ci/release-changelog.sh` 生成更新内容（§3.3）→ `scripts/ci/render-release-body.sh` 渲染正文 → 删除同名旧 Release（仅 nightly 同日重跑会命中，调用 `scripts/ci/delete-release.sh --platform github --tag`）→ `softprops/action-gh-release` 建 tag、上传 39 个附件（14 压缩包 + 24 系统包 + `SHA256SUMS`）→ **清理旧 nightly Release（只保留最近 3 个，同样走 `delete-release.sh --keep 3`）**。
 
 发布成功后还有 1 个 job：
 
@@ -212,7 +213,7 @@ OCI 文件制品与 OCI Chart 都直接以版本号作为 registry tag，不接�
 | GitHub | `ghcr.io/<owner>/<repo>/{backend,reporter,forwarder}`                                                                      | `.github/docker/Dockerfile.*` |
 | CNB    | `${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/{backend,reporter,forwarder}`（即 `docker.cnb.cool/dtapp/ip_vibe/...`） | `.cnb/docker/Dockerfile.*`    |
 
-两份 Dockerfile 一一对应，构建上下文都是仓库根目录，唯一差异是基础镜像的 registry（GitHub 拉 `ghcr.io/dtapps/alpine:latest`，CNB 拉 `docker.cnb.cool/dtapp/alpine:latest`；两者由 [dtapps/alpine](https://github.com/dtapps/alpine) 同一套流水线发布、标签契约一致）：装 tzdata + ca-certificates，把 `dist/{service}_linux_amd64_v1/{service}` 放到 `/app/ip_vibe`，建 `/app/data`、`/app/logs` 目录。
+两份 Dockerfile 一一对应，构建上下文都是仓库根目录，唯一差异是基础镜像的 registry（GitHub 拉 `ghcr.io/dtapps/alpine:latest`，CNB 拉 `docker.cnb.cool/dtapp/alpine:latest`；两者由 [dtapps/alpine](https://github.com/dtapps/alpine) 同一套流水线发布、标签契约一致）：装 tzdata + ca-certificates，把 `dist/IPVibe{Backend,Reporter,Forwarder}_linux_amd64_v1/IPVibe{Backend,Reporter,Forwarder}` 放到 `/app/ip_vibe`，建 `/app/data`、`/app/logs` 目录。
 
 Gitee 没有容器镜像仓库（Gitee Go 的 docker 步骤只能推向外部 registry），GitCode 的制品库是否提供 OCI 端点尚未确认，所以这两个平台的镜像同步暂未接入。
 
@@ -225,7 +226,7 @@ GitHub 与 CNB 的镜像构建都不提供 `commit` 输入，固定使用触发�
 job 分四段，其余 job 均显式 `needs: version-gate`：
 
 1. **version-gate**（宿主机，`runs-on: ubuntu-26.04`，`permissions: contents: read`）：`fetch-depth: 0` 拉全量 tag 历史 → `dtapps/release-version-action@main` 归一化版本号、推导 nightly 并校验 Tag；`nightly_fallback: prerelease_bump`。
-2. **binaries**（容器 job）：读取 `version-gate` 输出 → 输出 TAG / 是否预发布 / commit / 构建时间 → 三类缓存 → `make deps-go` / `make deps-node` → **`make goreleaser-linux-release`**（GoReleaser 的 before hook 先 `make build-frontend`；只编 Linux amd64/arm64，镜像取 `dist/<服务>_linux_amd64_v1/` 下的 linux/amd64 二进制）→ **校验三个镜像二进制都在**（前移到上传 artifact 之前，缺文件就地失败）→ 上传 artifact。
+2. **binaries**（容器 job）：读取 `version-gate` 输出 → 输出 TAG / 是否预发布 / commit / 构建时间 → 三类缓存 → `make deps-go` / `make deps-node` → **`make goreleaser-linux-release`**（GoReleaser 的 before hook 先 `make build-frontend`；只编 Linux amd64/arm64，镜像取 `dist/IPVibe*_linux_amd64_v1/` 下的 linux/amd64 二进制）→ **校验三个镜像二进制都在**（前移到上传 artifact 之前，缺文件就地失败）→ 上传 artifact。
 3. **image**（普通 runner——容器 job 里没有 docker daemon）：下载 artifact → 三个服务的镜像标签一次性算好写入 `$GITHUB_ENV`（避免三个 build 步骤各写一遍「有后缀就不推 latest」的条件表达式，三处写不一致）→ buildx 构建推送（gha cache 按服务分 scope）。标签同时写入 `$GITHUB_OUTPUT` 供 `notify` job 展示。
 4. **notify**：ServerChan3（方糖）推送「镜像构建完成」通知，含 GHCR 镜像标签与 CNB 镜像地址；需 secret `SERVERCHAN_SENDKEY`。
 
@@ -244,7 +245,7 @@ job 分四段，其余 job 均显式 `needs: version-gate`：
 
 CNB 的镜像构建与 Release 发布都在北京时间 00:00 触发，使用同一个 nightly 版本号；两条流水线互不等待，构建结果分别收敛。
 
-版本门禁流水线用 `release-version` 插件 `parse` + `validate`，通过后 `cnb:resolve`（key `build-image-version-gate`，data 传 tag / prerelease / validated）通知；打包流水线用 `cnb:await` 等同一个 key 并把 data 映射回环境变量，随后计算镜像标签 → `make deps-go` / `deps-node` / `goreleaser-linux-release`（before hook 负责 `build-frontend`，只编 Linux amd64/arm64，镜像取 `dist/<服务>_linux_amd64_v1/` 的 linux/amd64 二进制）→ `docker login`（CNB 内置 token）→ 三个 `docker build` + `docker push`；预发布版本跳过 latest 标签推送。
+版本门禁流水线用 `release-version` 插件 `parse` + `validate`，通过后 `cnb:resolve`（key `build-image-version-gate`，data 传 tag / prerelease / validated）通知；打包流水线用 `cnb:await` 等同一个 key 并把 data 映射回环境变量，随后计算镜像标签 → `make deps-go` / `deps-node` / `goreleaser-linux-release`（before hook 负责 `build-frontend`，只编 Linux amd64/arm64，镜像取 `dist/IPVibe*_linux_amd64_v1/` 的 linux/amd64 二进制）→ `docker login`（CNB 内置 token）→ 三个 `docker build` + `docker push`；预发布版本跳过 latest 标签推送。
 
 ---
 
@@ -395,4 +396,4 @@ CNB 侧另用 `docker.volumes` 保留 copy-on-write 缓存（`/root/.cache/go-bu
 12. **Release / Build Image / OCI / Helm 的定时任务各自同一时刻起跑**：GitHub 四条流水线都在 UTC 00:00（`cron '0 0 * * *'`），CNB 四条流水线都在北京时间 00:00（`crontab: 0 0 * * *`）。同一平台内的四条流水线并行执行、互不等待，并读取同一份 tag 历史与同一日期，因此推导出**同一个** nightly 版本号；任一制品失败不会挡住其它发布。GitHub 定时触发时 `inputs` 为空，版本号靠 `github.event_name == 'schedule' && 'nightly' || inputs.version` 兜底；CNB 定时触发没有表单 `version`，插件通过 `default_nightly: true` 兜底。
 13. **GoReleaser 需要 tag 名但 tag 在发布后才创建**：Release / Build Image / OCI 的构建阶段用 `GORELEASER_CURRENT_TAG` 提供版本名，并通过 `make goreleaser-release` 或 `make goreleaser-linux-release` 的 `--skip=validate` 跳过「tag 必须指向当前提交」的校验；直接跑 `goreleaser release` 会在校验阶段失败。产物固定落在 `dist/`，正文渲染、附件上传与 OCI 整理都从这里取。
 14. **GoReleaser 默认并发数 = CPU 数，CI 内存不够会在链接阶段被 OOM Killer 杀掉**：`backend` 内嵌 52M 前端资源，单次链接峰值高，多个目标同时链接时表现为 `build failed: exit status 1: ... link: signal: killed`（不是编译错误，不用查代码）。Makefile 的 `GORELEASER_PARALLELISM` 专门压这个峰值：本地默认 `1`（串行），`CI=true` 时默认 `2`，两者都可显式覆盖（如 `make goreleaser-snapshot GORELEASER_PARALLELISM=4`）。如果 CI 里设到 `2` 仍被杀，改回 `GORELEASER_PARALLELISM=1`；串行也扛不住说明构建容器内存不足，需要换更大规格的 runner，而不是继续调这个值。
-15. **`CI=true` 不决定发布目标的平台矩阵**：`goreleaser-release` 始终编六平台，`goreleaser-linux-release` 始终只编 Linux amd64/arm64；前者用于 Release，后者用于 Build Image / OCI。`CI=true` 只影响 `goreleaser-snapshot` 的命令选择和 `GORELEASER_PARALLELISM` 默认值。GitHub Actions 自动注入 `CI=true`；CNB 的 OCI 构建也显式传入，镜像构建可按 runner 内存决定是否传入。
+15. **`CI=true` 不决定发布目标的平台矩阵**：`goreleaser-release` 编全平台（IPVibeBackend 仅 Linux，另两个为 linux + darwin + windows），`goreleaser-linux-release`（`--config .goreleaser-linux.yaml`）始终只编 Linux amd64/arm64；前者用于 Release，后者用于 Build Image / OCI。`CI=true` 只影响 `goreleaser-snapshot` 的命令选择和 `GORELEASER_PARALLELISM` 默认值。GitHub Actions 自动注入 `CI=true`；CNB 的 OCI 构建也显式传入，镜像构建可按 runner 内存决定是否传入。

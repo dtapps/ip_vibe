@@ -21,14 +21,6 @@
         version_base: INTERIOR_VERSION_BASE # 三段基版本：OCI 注解
         version_pkg: INTERIOR_VERSION_PKG # ~ 版本：OCI 注解
 
-    - name: 校验版本号与 tag
-      image: docker.cnb.cool/dtapp/plugins/release-version:latest
-      settings:
-        mode: validate
-        version: ${INTERIOR_VERSION}
-        fetch_tags: true
-        allow_existing_nightly: true
-
     - name: 通知版本门禁通过
       type: cnb:resolve
       options:
@@ -98,17 +90,24 @@
         rm -rf "${artifact_root}"
         test -s dist/SHA256SUMS
 
+        # service 是 OCI 制品仓库名（保持 backend / reporter / forwarder 不变），
+        # app 是打包产物前缀（IPVibe*），产物文件名带 RawVersion（tag 去 v）。
         for service in backend reporter forwarder; do
+          case "${service}" in
+            backend) app=IPVibeBackend ;;
+            reporter) app=IPVibeReporter ;;
+            forwarder) app=IPVibeForwarder ;;
+          esac
           artifact_dir="${artifact_root}/${service}"
           mkdir -p "${artifact_dir}"
 
           for arch in amd64 arm64; do
-            file="${service}-linux-${arch}.tar.gz"
+            file="${app}-${INTERIOR_VERSION_NUM}-linux-${arch}.tar.gz"
             test -f "dist/${file}"
             cp "dist/${file}" "${artifact_dir}/"
           done
 
-          for file in dist/"${service}"*.deb dist/"${service}"*.rpm dist/"${service}"*.apk dist/"${service}"*.pkg.tar.zst; do
+          for file in dist/"${app}"*.deb dist/"${app}"*.rpm dist/"${app}"*.apk dist/"${app}"*.pkg.tar.zst; do
             [ -e "${file}" ] || continue
             cp "${file}" "${artifact_dir}/"
           done

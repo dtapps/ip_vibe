@@ -30,3 +30,19 @@ junit.xml
 # 压缩包只在 GitHub Release / 制品库用，镜像里不需要
 bin/*.tar.gz
 bin/*.zip
+
+# 测试覆盖率
+coverage.out
+go-test-report.xml
+coverage.xml
+cmd/frontend/coverage
+
+# Ai
+AGENTS.md
+
+# 同步
+/scripts/ci/delete-release.sh
+/scripts/ci/describe-artifact.sh
+/scripts/ci/render-ci-notice.sh
+/scripts/ci/goreleaser-config.sh
+/scripts/ci/generate-sha256sums.sh

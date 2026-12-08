@@ -1,11 +1,20 @@
+# 开发工具
 .env
 .git
 .svn
 .idea
 .vscode
+.log
+.task
 .trae
 .codebuddy
-.log
+
+# 文档
+/docs/????-??-??.md
+/docs/*.png
+/docs/*.jpg
+/docs/*.gif
+
 /bin
 /dist
 /data

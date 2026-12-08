@@ -1,17 +1,27 @@
-# GoReleaser 配置：backend / reporter / forwarder 三服务、六平台（linux/windows/darwin × amd64/arm64）构建入口。
+# GoReleaser 配置：IPVibeBackend / IPVibeReporter / IPVibeForwarder 打包入口。
+#
+# 产物命名契约（goreleaser-packaging-spec）：
+#   主程序归档    <APP>-<RawVersion>-<os>-<arch>.tar.gz（windows 为 .zip，不带 .exe 后缀）
+#   Linux deb     <APP>-<DebVersion>-linux-<arch>.deb
+#   Linux rpm     <APP>-<RpmVersion>-linux-<arch>.rpm
+#   Linux apk     <APP>-<ApkVersion>-linux-<arch>.apk
+#   Linux pkg     <APP>-<PacmanVersion>-linux-<arch>.pkg.tar.zst
+#   校验文件      SHA256SUMS（覆盖本次产出的全部产物）
+# 版本只从 Makefile 的 GORELEASER_ENV 注入（.Env 写的是环境变量名，不是 make 变量名）：
+#   RAW_VERSION（RawVersion）、LINUX_DEB_VERSION、LINUX_RPM_VERSION、
+#   LINUX_APK_VERSION、LINUX_PACMAN_VERSION。
+#
+# 平台矩阵：IPVibeBackend 仅 linux；IPVibeReporter / IPVibeForwarder 为 linux + darwin + windows；
+# 架构均为 amd64 / arm64。Linux 产物共 5 类（归档 + 4 种系统包），产物数量是平台 × 格式的
+# 派生值，核对以本配置声明为准。
 #
 # 流水线只负责构建：产物写到 dist/，Release 仍由各平台自己的发布步骤创建（见 release.disable）。
 #
 # 用法：
-#   make goreleaser-check      # 校验本文件
-#   make goreleaser-snapshot   # 快照构建（无需 tag；本地非 CI 走 build --single-target，只编当前平台）
-#   make goreleaser-release    # 发布构建（CI 需传 GORELEASER_CURRENT_TAG，并显式 CI=true）
+#   make goreleaser-check         # 校验本文件
+#   make goreleaser-snapshot      # 快照构建（无需 tag；本地非 CI 走 build --single-target，只编当前平台）
+#   make goreleaser-release       # 发布构建（CI 需传 VERSION / GORELEASER_CURRENT_TAG，并显式 CI=true）
 #   make goreleaser-linux-release # 仅 Linux amd64/arm64（镜像与 OCI 制品）
-#
-# 产物（dist/）：
-#   {backend,reporter,forwarder}-{os}-{arch}.tar.gz
-#   {backend,reporter,forwarder}-windows-{arch}.exe.zip
-#   SHA256SUMS（18 个压缩包 + 24 个 Linux 系统包）
 version: 2
 
 project_name: ip_vibe
@@ -26,31 +36,31 @@ before:
     - make build-frontend
 
 builds:
-  - id: backend
+  # IPVibeBackend 只出 Linux（amd64/arm64），归档与系统包都在平台矩阵内。
+  - id: IPVibeBackend
     main: ./cmd/backend
-    binary: backend
+    binary: IPVibeBackend
     env:
       - CGO_ENABLED=0
     goos:
       - linux
-      - windows
-      - darwin
     goarch:
       - amd64
       - arm64
     flags:
       - -trimpath
       - -buildvcs=false
+    # 二进制版本信息用 RawVersion（tag 去掉 v 前缀，连字符原样保留），见规范 §3.2；
+    # RAW_VERSION 由 Makefile 的 GORELEASER_ENV 注入，快照与发布同一口径。
     ldflags: &ldflags
       - -s -w
-      - -X 'vibe_ip/internal/global.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/" }}{{
-        end }}'
+      - -X 'vibe_ip/internal/global.Version={{ .Env.RAW_VERSION }}'
       - -X 'vibe_ip/internal/global.GitCommit={{ .ShortCommit }}'
       - -X 'vibe_ip/internal/global.BuildTime={{ time "2006-01-02 15:04:05 UTC" }}'
 
-  - id: reporter
+  - id: IPVibeReporter
     main: ./cmd/reporter
-    binary: reporter
+    binary: IPVibeReporter
     env:
       - CGO_ENABLED=0
     goos:
@@ -65,9 +75,9 @@ builds:
       - -buildvcs=false
     ldflags: *ldflags
 
-  - id: forwarder
+  - id: IPVibeForwarder
     main: ./cmd/forwarder
-    binary: forwarder
+    binary: IPVibeForwarder
     env:
       - CGO_ENABLED=0
     goos:
@@ -88,17 +98,24 @@ builds:
 # changelog:
 #   disable: true
 
+# 归档：文件名带 RawVersion；压缩包里只放二进制（GoReleaser 默认会附带 LICENSE / README）。
+# windows 用 zip 且不带 .exe 后缀；deb / apk 的文件名版本见 nfpms。
 archives:
-  # 与 Makefile build-all / clean-binaries 的命名保持一致：
-  #   {service}-{os}-{arch}.tar.gz
-  #   {service}-windows-{arch}.exe.zip
-  # 压缩包里只放二进制（GoReleaser 默认会附带 LICENSE / README）。
-  - id: backend
+  - id: IPVibeBackend
     ids:
-      - backend
+      - IPVibeBackend
     formats:
       - tar.gz
-    name_template: '{{ .Binary }}-{{ .Os }}-{{ .Arch }}{{ if eq .Os "windows" }}.exe{{ end }}'
+    name_template: 'IPVibeBackend-{{ .Env.RAW_VERSION }}-{{ .Os }}-{{ .Arch }}'
+    files:
+      - none*
+
+  - id: IPVibeReporter
+    ids:
+      - IPVibeReporter
+    formats:
+      - tar.gz
+    name_template: 'IPVibeReporter-{{ .Env.RAW_VERSION }}-{{ .Os }}-{{ .Arch }}'
     format_overrides:
       - goos: windows
         formats:
@@ -106,25 +123,12 @@ archives:
     files:
       - none*
 
-  - id: reporter
+  - id: IPVibeForwarder
     ids:
-      - reporter
+      - IPVibeForwarder
     formats:
       - tar.gz
-    name_template: '{{ .Binary }}-{{ .Os }}-{{ .Arch }}{{ if eq .Os "windows" }}.exe{{ end }}'
-    format_overrides:
-      - goos: windows
-        formats:
-          - zip
-    files:
-      - none*
-
-  - id: forwarder
-    ids:
-      - forwarder
-    formats:
-      - tar.gz
-    name_template: '{{ .Binary }}-{{ .Os }}-{{ .Arch }}{{ if eq .Os "windows" }}.exe{{ end }}'
+    name_template: 'IPVibeForwarder-{{ .Env.RAW_VERSION }}-{{ .Os }}-{{ .Arch }}'
     format_overrides:
       - goos: windows
         formats:
@@ -133,20 +137,30 @@ archives:
       - none*
 
 # Linux 系统包：deb（Debian/Ubuntu）、rpm（Fedora/RHEL/openSUSE）、apk（Alpine）、
-# pkg.tar.zst（Arch Linux）。每个服务一套，覆盖 linux/amd64 与 linux/arm64。
-# 包名与二进制名一致（backend / reporter / forwarder），直接装在 /usr/bin，
-# 安装后命令名就是 backend 等；这三个名字较通用，同机撞名时由打包机/用户自行规避。
-# 版本号带 rc / beta / nightly 时由 nfpm 拆成 pre-release（deb 用 ~、rpm 用 ~、apk 用 _）。
+# pkg.tar.zst（Arch Linux），只覆盖 linux/amd64 与 linux/arm64。
+# 文件名版本取 Makefile 注入的 LINUX_DEB_VERSION / LINUX_RPM_VERSION /
+# LINUX_APK_VERSION / LINUX_PACMAN_VERSION（规范 §3.4），这里只做拼接、不做任何替换；
+# 四种格式共用同一条目，文件名模板由 overrides 按格式覆盖。
+# 包内版本由 nfpm 从 tag 自行转换（deb/rpm 预发布为 ~，apk 为 _），实现方不手写。
+# 安装后命令名即 IPVibeBackend / IPVibeReporter / IPVibeForwarder，直接装在 /usr/bin。
 nfpms:
-  - id: backend
+  - id: IPVibeBackend-linux
     ids:
-      - backend
-    package_name: backend
+      - IPVibeBackend
+    package_name: IPVibeBackend
     formats:
       - deb
       - rpm
       - apk
       - archlinux
+    file_name_template: 'IPVibeBackend-{{ .Env.LINUX_DEB_VERSION }}-linux-{{ .Arch }}'
+    overrides:
+      apk:
+        file_name_template: 'IPVibeBackend-{{ .Env.LINUX_APK_VERSION }}-linux-{{ .Arch }}'
+      rpm:
+        file_name_template: 'IPVibeBackend-{{ .Env.LINUX_RPM_VERSION }}-linux-{{ .Arch }}'
+      archlinux:
+        file_name_template: 'IPVibeBackend-{{ .Env.LINUX_PACMAN_VERSION }}-linux-{{ .Arch }}'
     vendor: dtapp
     homepage: https://cnb.cool/dtapp/ip_vibe
     maintainer: liguangchun <13553695467@139.com>
@@ -158,16 +172,27 @@ nfpms:
     bindir: /usr/bin
     deb:
       compression: xz
+    scripts:
+      postinstall: scripts/postinstall.sh
+      preremove: scripts/preremove.sh
 
-  - id: reporter
+  - id: IPVibeReporter-linux
     ids:
-      - reporter
-    package_name: reporter
+      - IPVibeReporter
+    package_name: IPVibeReporter
     formats:
       - deb
       - rpm
       - apk
       - archlinux
+    file_name_template: 'IPVibeReporter-{{ .Env.LINUX_DEB_VERSION }}-linux-{{ .Arch }}'
+    overrides:
+      apk:
+        file_name_template: 'IPVibeReporter-{{ .Env.LINUX_APK_VERSION }}-linux-{{ .Arch }}'
+      rpm:
+        file_name_template: 'IPVibeReporter-{{ .Env.LINUX_RPM_VERSION }}-linux-{{ .Arch }}'
+      archlinux:
+        file_name_template: 'IPVibeReporter-{{ .Env.LINUX_PACMAN_VERSION }}-linux-{{ .Arch }}'
     vendor: dtapp
     homepage: https://cnb.cool/dtapp/ip_vibe
     maintainer: liguangchun <13553695467@139.com>
@@ -179,16 +204,27 @@ nfpms:
     bindir: /usr/bin
     deb:
       compression: xz
+    scripts:
+      postinstall: scripts/postinstall.sh
+      preremove: scripts/preremove.sh
 
-  - id: forwarder
+  - id: IPVibeForwarder-linux
     ids:
-      - forwarder
-    package_name: forwarder
+      - IPVibeForwarder
+    package_name: IPVibeForwarder
     formats:
       - deb
       - rpm
       - apk
       - archlinux
+    file_name_template: 'IPVibeForwarder-{{ .Env.LINUX_DEB_VERSION }}-linux-{{ .Arch }}'
+    overrides:
+      apk:
+        file_name_template: 'IPVibeForwarder-{{ .Env.LINUX_APK_VERSION }}-linux-{{ .Arch }}'
+      rpm:
+        file_name_template: 'IPVibeForwarder-{{ .Env.LINUX_RPM_VERSION }}-linux-{{ .Arch }}'
+      archlinux:
+        file_name_template: 'IPVibeForwarder-{{ .Env.LINUX_PACMAN_VERSION }}-linux-{{ .Arch }}'
     vendor: dtapp
     homepage: https://cnb.cool/dtapp/ip_vibe
     maintainer: liguangchun <13553695467@139.com>
@@ -200,8 +236,12 @@ nfpms:
     bindir: /usr/bin
     deb:
       compression: xz
+    scripts:
+      postinstall: scripts/postinstall.sh
+      preremove: scripts/preremove.sh
 
-# 默认文件名是 ip_vibe_<version>_checksums.txt，统一成发布约定用的 SHA256SUMS。
+# 默认文件名是 ip_vibe_<version>_checksums.txt，统一成发布约定用的 SHA256SUMS；
+# 不加 ids 过滤，覆盖本次产出的全部产物（归档 + 系统包）。
 checksum:
   name_template: SHA256SUMS
 

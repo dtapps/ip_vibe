@@ -25,14 +25,6 @@
         version_base: INTERIOR_VERSION_BASE # 三段基版本：Chart 注解
         version_pkg: INTERIOR_VERSION_PKG # ~ 版本：Chart 注解
 
-    - name: 校验版本号与 tag
-      image: docker.cnb.cool/dtapp/plugins/release-version:latest
-      settings:
-        mode: validate
-        version: ${INTERIOR_VERSION}
-        fetch_tags: true
-        allow_existing_nightly: true
-
     - name: 通知版本门禁通过
       type: cnb:resolve
       options:

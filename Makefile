@@ -354,12 +354,6 @@ dev_forwarder_basic_auth:
 ## 构建 / 打包 相关
 #####################
 
-# goreleaser 版本（所有流水线与本地共用，升级时只改这里）
-GORELEASER_VERSION ?= v2.20.2
-
-# goreleaser 可执行文件（不在 PATH 时回退到 $HOME/go/bin）
-GORELEASER ?= $(shell command -v goreleaser 2>/dev/null || echo $(HOME)/go/bin/goreleaser)
-
 # 同时编译/链接的目标数。默认按 CPU 数并发，CI 容器内存有限时容易在链接阶段被
 # OOM Killer 杀掉（`link: signal: killed`）。本地默认 1，CI 环境（CI=true）默认 2，
 # 两者都可显式覆盖：make goreleaser-snapshot GORELEASER_PARALLELISM=4
@@ -371,66 +365,78 @@ GORELEASER_PARALLELISM ?= $(if $(filter true,$(CI)),2,1)
 # 本地要全平台产物（含系统包）：CI=true make goreleaser-snapshot
 GORELEASER_SNAPSHOT_CMD ?= $(if $(filter true,$(CI)),release --snapshot,build --snapshot --single-target)
 
+# ===== §3.4 版本变量块（goreleaser-packaging-spec，原样复制，不要改）=====
+
+# 版本信息（支持外部传入）：VERSION=v1.2.3 make goreleaser-release
+# 注意：若本地存在形如 refs/tags/vX.Y.Z 的异常标签，git describe 会返回带路径前缀的
+# 版本号（如 refs/tags/v0.0.32-...），此处统一剥离该前缀，避免污染包版本号与 sed 替换。
+VERSION ?= $(shell v=$$(git describe --tags --always --dirty 2>/dev/null | sed 's|^refs/tags/||'); [ -n "$$v" ] && echo "$$v" || echo "dev")
+
+# 构建时注入的版本名：流水线在 tag 创建前构建，用 GORELEASER_CURRENT_TAG 覆盖当前 tag；
+# 本仓库的 tag 可能被 git describe 识别成 refs/tags/...，这里统一剥掉前缀。
+GORELEASER_CURRENT_TAG = $(patsubst refs/tags/%,%,$(VERSION))
+
+# RawVersion：去掉 tag 的 v 前缀，连字符原样保留。六种 tag 形态都在这里：
+#   1.2.3 / 1.2.3-rc.1 / 1.2.3-beta.1 / 1.2.3-alpha.1 / 1.2.3-nightly.20260101 / 20260101123456
+GORELEASER_RAW_VERSION = $(shell printf '%s' '$(GORELEASER_CURRENT_TAG)' | sed -E 's/^[vV]//')
+
+# 各格式的包版本，规则集中写在这里，下游直接用变量：
+#   deb / rpm   ：- 换成 .。1.2.3-rc.1 → 1.2.3.rc.1
+#   apk         ：预发布后缀必须带数字，_rc1 / _beta1 / _alpha1；nightly 落成 _pre + 日期
+#   pkg.tar.zst ：pkgver 不能有 -，也不能带点号后缀，写成粘连形式 1.2.3rc1
+# 时间戳版（v20260101123456）没有连字符，不会被上面规则改写，各格式原样透传。
+GORELEASER_LINUX_DEB_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)' | sed -E 's/-/./g')
+GORELEASER_LINUX_RPM_VERSION = $(GORELEASER_LINUX_DEB_VERSION)
+GORELEASER_LINUX_APK_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)' | sed -E -e 's/-nightly\.([0-9]+)$$/_pre\1/' -e 's/-(alpha|beta|rc)\.([0-9]+)$$/_\1\2/')
+GORELEASER_LINUX_PACMAN_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)' | sed -E -e 's/-([A-Za-z]+)\.([0-9]+)$$/\1\2/' -e 's/-([A-Za-z]+)$$/\1/')
+
+# ===== 扩展点：新增包格式 =====
+# 照 deb 的写法补一个 GORELEASER_LINUX_<FORMAT>_VERSION，规则按该格式的文件名要求写
+# （§3.2/§3.3），再把它加进下面的 GORELEASER_ENV，并在 .goreleaser.yaml 的 formats 里启用。
+# 当前 .goreleaser.yaml 的 Linux 产物共 5 类：归档（archives 段，用 RAW_VERSION）+
+# 4 种系统包（nfpms 段 deb / rpm / apk / archlinux），分别消费上面
+# LINUX_DEB_VERSION / LINUX_RPM_VERSION / LINUX_APK_VERSION / LINUX_PACMAN_VERSION。
+
+# 传给 goreleaser 及其 before hook 的版本变量。
+# 注意 .goreleaser.yaml 模板里写的是注入后的环境变量名（LINUX_DEB_VERSION 等），不是 make 变量名。
+GORELEASER_ENV = GORELEASER_CURRENT_TAG='$(GORELEASER_CURRENT_TAG)' RAW_VERSION='$(GORELEASER_RAW_VERSION)' LINUX_DEB_VERSION='$(GORELEASER_LINUX_DEB_VERSION)' LINUX_RPM_VERSION='$(GORELEASER_LINUX_RPM_VERSION)' LINUX_APK_VERSION='$(GORELEASER_LINUX_APK_VERSION)' LINUX_PACMAN_VERSION='$(GORELEASER_LINUX_PACMAN_VERSION)'
+
+# ===== 扩展点：注入参数 =====
+# GORELEASER_EXTRA_ENV   以 KEY='value' 形式注入额外环境变量，同时作用于 goreleaser 与其 before hook。
+#   例：make goreleaser-release GORELEASER_EXTRA_ENV="GIT_COMMIT=abc BUILD_TIME='2026-01-01'"
+# GORELEASER_EXTRA_ARGS  追加到 goreleaser 命令的 CLI 参数，如 --parallelism 4、额外 --skip。
+GORELEASER_EXTRA_ENV ?=
+GORELEASER_EXTRA_ARGS ?=
+
+# ===== 打包目标 =====
+# 版本变量以命令前缀方式传递（不 export，避免污染 make 全局环境）；
+# 流水线在 tag 创建前构建时用 VERSION=v1.2.3 make goreleaser-release 提供版本。
+
 build-frontend:
 	@echo "[构建] 打包前端"
 	pnpm --dir $(FRONTEND_DIR) build
 	@echo "[构建] 打包完成。"
 
-# 安装固定版本的 goreleaser（已存在则跳过）
-.PHONY: goreleaser-install
-goreleaser-install:
-	@if ! $(GORELEASER) --version >/dev/null 2>&1; then \
-		echo "安装 goreleaser $(GORELEASER_VERSION) → $(dir $(GORELEASER))"; \
-		GOBIN=$(dir $(GORELEASER)) go install github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION); \
-	fi
-
 # 校验 .goreleaser.yaml
 .PHONY: goreleaser-check
-goreleaser-check: goreleaser-install
-	$(GORELEASER) check
+goreleaser-check:
+	goreleaser check
 
 # 快照构建（无需 tag）：产物在 dist/。本地非 CI 只编当前平台。
 .PHONY: goreleaser-snapshot
-goreleaser-snapshot: goreleaser-install
-	$(GORELEASER) $(GORELEASER_SNAPSHOT_CMD) --clean --parallelism $(GORELEASER_PARALLELISM)
+goreleaser-snapshot:
+	$(GORELEASER_ENV) $(GORELEASER_EXTRA_ENV) goreleaser $(GORELEASER_SNAPSHOT_CMD) --clean --parallelism $(GORELEASER_PARALLELISM) $(GORELEASER_EXTRA_ARGS)
 
 # 发布构建：产物在 dist/。
 .PHONY: goreleaser-release
-goreleaser-release: goreleaser-install
-	$(GORELEASER) release --clean --skip=validate --parallelism $(GORELEASER_PARALLELISM)
+goreleaser-release:
+	$(GORELEASER_ENV) $(GORELEASER_EXTRA_ENV) goreleaser release --clean --skip=validate --parallelism $(GORELEASER_PARALLELISM) $(GORELEASER_EXTRA_ARGS)
 
-# 按平台派生 GoReleaser 配置；只筛选 builds 原有的 goos/goarch。
-GORELEASER_PLATFORM_SKIP ?= validate
-
-define goreleaser-platform-release
-	@echo "[构建] GoReleaser $(1)"
-	@set -eu; \
-	tmp_config=$$(mktemp .goreleaser-$(1).XXXXXX); \
-	trap 'rm -f "$$tmp_config"' 0; \
-	trap 'exit 1' 1 2 15; \
-	sh scripts/ci/goreleaser-config.sh "$(1)" "$$tmp_config"; \
-	$(GORELEASER_ENV) $(GORELEASER) release --config "$$tmp_config" --clean --skip=$(GORELEASER_PLATFORM_SKIP) --parallelism $(GORELEASER_PARALLELISM)
-endef
-
-# Linux 双架构发布：从原配置筛选 Linux amd64/arm64，并生成双架构。
+# Linux 双架构发布：用 Linux 专用配置（.goreleaser-linux.yaml，主配置过滤掉
+# darwin / windows 后的子集），镜像与 OCI 制品流水线用，不编另外两个系统。
 .PHONY: goreleaser-linux-release
-goreleaser-linux-release: goreleaser-install
-	$(call goreleaser-platform-release,linux)
-
-# 非 Linux 发布：从原配置筛选 Darwin/Windows，跳过仅适用于 Linux。
-.PHONY: goreleaser-non-linux-release
-goreleaser-non-linux-release: goreleaser-install
-	$(call goreleaser-platform-release,non-linux)
-
-# Linux ARM64 发布：从原配置筛选 Linux arm64，并生成 arm64。
-.PHONY: goreleaser-linux-arm64-release
-goreleaser-linux-arm64-release: goreleaser-install
-	$(call goreleaser-platform-release,linux-arm64)
-
-# Linux AMD64 发布：从原配置筛选 Linux amd64，并生成 amd64。
-.PHONY: goreleaser-linux-amd64-release
-goreleaser-linux-amd64-release: goreleaser-install
-	$(call goreleaser-platform-release,linux-amd64)
+goreleaser-linux-release:
+	$(GORELEASER_ENV) $(GORELEASER_EXTRA_ENV) goreleaser release --config .goreleaser-linux.yaml --clean --skip=validate --parallelism $(GORELEASER_PARALLELISM) $(GORELEASER_EXTRA_ARGS)
 
 #####################
 ## 格式化 相关
