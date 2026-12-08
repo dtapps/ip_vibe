@@ -43,7 +43,7 @@ require (
 	github.com/jdcloud-api/jdcloud-sdk-go v1.69.1
 	github.com/kingsoftcloud/sdk-go/v2 v2.2.132
 	github.com/miekg/dns v1.1.74
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/qiniu/go-sdk/v7 v7.33.0
 	github.com/shirou/gopsutil/v3 v3.24.5
 	github.com/spf13/cast v1.10.0
