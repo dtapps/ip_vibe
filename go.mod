@@ -52,8 +52,8 @@ require (
 	github.com/swaggo/swag v1.16.6
 	github.com/swaggo/swag/v2 v2.0.0-rc6
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/cdn v1.3.173
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.228
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.225
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.229
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.229
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.226
 	github.com/tidwall/gjson v1.21.3
 	github.com/volcengine/volcengine-go-sdk v1.2.72
