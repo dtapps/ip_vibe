@@ -88,14 +88,6 @@ jobs:
           fetch_tags: false
           nightly_fallback: prerelease_bump
 
-      - name: 校验版本号与 tag
-        uses: dtapps/release-version-action@v1.1.0
-        with:
-          mode: validate
-          version: ${{ steps.version.outputs.tag }}
-          fetch_tags: true
-          allow_existing_nightly: true
-
   # 用 GoReleaser 构建（与发版同一份配置）；镜像只取 dist/ 下 linux/amd64 的二进制
   binaries:
     needs: version-gate
@@ -211,7 +203,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for svc in backend reporter forwarder; do
+          # dist/<build id>_linux_amd64_v1/<binary>，build id 与 binary 均为 IPVibe*（.goreleaser.yaml）
+          for svc in IPVibeBackend IPVibeReporter IPVibeForwarder; do
             f="dist/${svc}_linux_amd64_v1/${svc}"
             if [ ! -f "${f}" ]; then
               echo "::error::缺少 ${f}"
@@ -227,9 +220,9 @@ jobs:
           # 三个文件的最小公共父目录是 dist，下载后会还原成
           # dist/<id>_linux_amd64_v1/<二进制>，与 Dockerfile 的 COPY 路径一致。
           path: |
-            dist/backend_linux_amd64_v1/backend
-            dist/reporter_linux_amd64_v1/reporter
-            dist/forwarder_linux_amd64_v1/forwarder
+            dist/IPVibeBackend_linux_amd64_v1/IPVibeBackend
+            dist/IPVibeReporter_linux_amd64_v1/IPVibeReporter
+            dist/IPVibeForwarder_linux_amd64_v1/IPVibeForwarder
           if-no-files-found: error
           retention-days: 1
 

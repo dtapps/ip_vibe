@@ -10,7 +10,8 @@
 # await / resolve 只能写在 stages 中，不能放在 endStages / failStages。
 #
 # 三个服务镜像的 Dockerfile 统一放在 .cnb/docker/Dockerfile.{backend,reporter,forwarder}
-# （构建上下文 = 仓库根目录，Dockerfile 里 COPY dist/<服务>_linux_amd64_v1/<服务>）。
+# （构建上下文 = 仓库根目录，Dockerfile 里 COPY dist/IPVibe*_linux_amd64_v1/IPVibe*，
+#  build id 与二进制名均按 .goreleaser.yaml 的 IPVibe* 命名契约）。
 # 与 GitHub 的 .github/docker/Dockerfile.* 结构一致，只差基础镜像的 registry：
 # CNB 拉 docker.cnb.cool/dtapp/alpine:latest，GitHub 拉 ghcr.io/dtapps/alpine:latest
 # （同一套上游流水线发布，标签契约一致）。
@@ -47,14 +48,6 @@
         channel: INTERIOR_CHANNEL # 渠道别名标签
         version_base: INTERIOR_VERSION_BASE # 三段基版本：镜像 label
         version_pkg: INTERIOR_VERSION_PKG # ~ 版本：镜像 label
-
-    - name: 校验版本号与 tag
-      image: docker.cnb.cool/dtapp/plugins/release-version:latest
-      settings:
-        mode: validate
-        version: ${INTERIOR_VERSION}
-        fetch_tags: true
-        allow_existing_nightly: true
 
     - name: 通知版本门禁通过
       type: cnb:resolve

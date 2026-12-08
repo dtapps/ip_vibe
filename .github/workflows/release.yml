@@ -237,7 +237,8 @@ jobs:
         run: make deps-node
 
       # goreleaser 的 before hook 会先执行 make build-frontend（go:embed 顺序不能反），
-      # 再按 .goreleaser.yaml 编译 3 服务 × 6 平台并生成 SHA256SUMS。
+      # 再按 .goreleaser.yaml 编译 3 服务（IPVibeBackend 仅 Linux，另两个为
+      # linux + darwin + windows）× amd64/arm64 并生成 SHA256SUMS。
       # tag 在发布阶段才创建，这里只传 GORELEASER_CURRENT_TAG 提供版本名。
       - name: 构建全平台产物（goreleaser）
         shell: bash
