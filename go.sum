@@ -519,8 +519,8 @@ github.com/kaptinlin/jsonpointer v0.4.28 h1:PyxOfdml9PGpxQz+JnNLGsyzQ+Rnm+OVNTGc
 github.com/kaptinlin/jsonpointer v0.4.28/go.mod h1:JzeIDw1+60bryzOFea9P3zjKg8pfJHd+UIA/zfZ70x8=
 github.com/kaptinlin/jsonschema v0.9.10 h1:dnMgwshay3YVUjFEHn6Bnf5oZ3LE1iQAL4iB2vSmviM=
 github.com/kaptinlin/jsonschema v0.9.10/go.mod h1:ZgmK1hBhK8zmScMktiE+DRr3U3POBHupO4TvnFntel0=
-github.com/kingsoftcloud/sdk-go/v2 v2.2.132 h1:Ey0xrY9AOwDECIcPLZAridyWHfpst9gz5NjnoCkfP5g=
-github.com/kingsoftcloud/sdk-go/v2 v2.2.132/go.mod h1:xWKbhiYRkdj9j4uh41iuZJONI7eQOK+AxFZl5ekGVyo=
+github.com/kingsoftcloud/sdk-go/v2 v2.2.133 h1:TJ7pxjRdaHk1dWJva8wP1QMCCLzaz6+FAkHQkAPEles=
+github.com/kingsoftcloud/sdk-go/v2 v2.2.133/go.mod h1:xWKbhiYRkdj9j4uh41iuZJONI7eQOK+AxFZl5ekGVyo=
 github.com/kisielk/errcheck v1.5.0/go.mod h1:pFxgyoBC7bSaBwPgfKdkLd5X25qrDl4LWUI2bnpBCr8=
 github.com/kisielk/gotool v1.0.0/go.mod h1:XhKaO+MFFWcvkIS/tQcRk01m1F5IRFswLeQ+oQHNcck=
 github.com/klauspost/compress v1.13.4/go.mod h1:8dP1Hq4DHOhN9w426knH3Rhby4rFm6D8eO+e+Dq5Gzg=
