@@ -41,7 +41,7 @@ require (
 	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.224
 	github.com/inetaf/tcpproxy v0.0.0-20260515195445-c159a6051109
 	github.com/jdcloud-api/jdcloud-sdk-go v1.69.1
-	github.com/kingsoftcloud/sdk-go/v2 v2.2.132
+	github.com/kingsoftcloud/sdk-go/v2 v2.2.133
 	github.com/miekg/dns v1.1.74
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/qiniu/go-sdk/v7 v7.33.0
