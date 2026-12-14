@@ -744,14 +744,13 @@ github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/cdn v1.3.173/go.mod h1:
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.131/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.173/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.186/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.226/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.230/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.232 h1:AoJOjfNwKxxxwKJ4qYFlPYV4AoQYQnzA0nYWRrxLBNk=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.232/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230 h1:lBBQS+MPT6tJBvI2MkghcjWgAjEbYqhN/YrayRlJONs=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230/go.mod h1:/tRCSvSVfEIFFW3dJ+tQT/SGjINAxPiuicLstxTLFyA=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.226 h1:XPZirQJaNvwVrfbDBIBi9dp7kKOCfqS7SuzRghU5SFQ=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.226/go.mod h1:YUNcidc8ZeGq1oFT0qI17bTukkrxTJs1aE/gY9dTUUI=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.230 h1:bg4cDHwWW/y0TNxA4SdAYI/0c8C7cSpkxoBIxplPG20=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.230/go.mod h1:/wkyacpoJN6nu6iKUxrNY/D/e0yleZc4ucXbwfTvyYc=
 github.com/tidwall/gjson v1.21.3 h1:bYKfzcNCbYJyQCX44C/UlsyOWjKG4rg9hYh91T7ciyk=
 github.com/tidwall/gjson v1.21.3/go.mod h1:2lzFEfO3s+sujI1DYgqJRVT9q7qPeyGqJR4dB42gOO4=
 github.com/tidwall/match v1.2.0 h1:0pt8FlkOwjN2fPt4bIl4BoNxb98gGHN2ObFEDkrfZnM=
