@@ -745,8 +745,8 @@ github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.131/go.mod 
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.173/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.186/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.230/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.232 h1:AoJOjfNwKxxxwKJ4qYFlPYV4AoQYQnzA0nYWRrxLBNk=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.232/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.233 h1:yE8/uzKki9fyTyWJh+zybWeJR3RdAD+FNBjm4T79FpM=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.233/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230 h1:lBBQS+MPT6tJBvI2MkghcjWgAjEbYqhN/YrayRlJONs=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230/go.mod h1:/tRCSvSVfEIFFW3dJ+tQT/SGjINAxPiuicLstxTLFyA=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.230 h1:bg4cDHwWW/y0TNxA4SdAYI/0c8C7cSpkxoBIxplPG20=
