@@ -1,4 +1,5 @@
 {
+  // 模板：Renovate 配置规范（renovate-config-spec）1.2.5
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   // IPVibe：使用 Mend 托管的 Renovate App（Community Cloud 免费版）。
   // 调度与鉴权由 App 提供，不再需要 Actions workflow 与 RENOVATE_TOKEN。
@@ -33,10 +34,10 @@
   dependencyDashboardTitle: "依赖更新面板（Renovate）",
   dependencyDashboardHeader: "Dependabot 与 Renovate 同时生效；本面板集中查看 Renovate 待处理的依赖更新。",
   dependencyDashboardFooter: "Renovate 会在满足与 dependabot.yml 相同的冷却时间后自动创建 PR。",
-  enabledManagers: ["gomod", "npm", "github-actions", "dockerfile"],
   // dependencies 与 dependabot.yml 同名（同一套标签）；renovate 用来区分来源，
   // 两个机器人同时生效时按这个标签能单独筛出 Renovate 开的 PR。
   labels: ["dependencies", "renovate"],
+  enabledManagers: ["gomod", "npm", "github-actions", "dockerfile"],
   // 所有更新 PR 必须人工确认后再合并，不自动合并。
   automerge: false,
   packageRules: [
@@ -45,6 +46,8 @@
       matchManagers: ["gomod"],
       postUpdateOptions: ["gomodTidy"],
       addLabels: ["go"],
+      // 与 dependabot.yml gomod 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
     },
     {
       matchManagers: ["gomod"],
@@ -102,7 +105,12 @@
     // pnpm 版本由统一 CI 镜像提供，package.json 的 packageManager 字段需人工评估后修改。
     {matchManagers: ["npm"], matchDepTypes: ["packageManager"], enabled: false},
     // ---------- GitHub Actions ----------
-    {matchManagers: ["github-actions"], addLabels: ["github-actions"]},
+    {
+      matchManagers: ["github-actions"],
+      addLabels: ["github-actions"],
+      // 与 dependabot.yml github-actions 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
     {
       matchManagers: ["github-actions"],
       matchUpdateTypes: ["minor", "patch", "digest"],
@@ -114,6 +122,8 @@
       matchManagers: ["dockerfile"],
       matchFileNames: [".github/docker/**"],
       addLabels: ["docker"],
+      // 与 dependabot.yml dockerfile 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
     },
     {
       matchManagers: ["dockerfile"],
