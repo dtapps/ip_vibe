@@ -18,7 +18,7 @@ require (
 	github.com/alibabacloud-go/esa-20240910/v2 v2.48.0
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.10
-	github.com/aliyun/credentials-go v1.4.14
+	github.com/aliyun/credentials-go v1.4.15
 	github.com/baidubce/bce-sdk-go v0.9.280
 	github.com/chenyahui/gin-cache v1.10.0
 	github.com/cloudflare/cloudflare-go/v6 v6.10.0
