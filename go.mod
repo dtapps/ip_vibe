@@ -213,4 +213,4 @@ require (
 
 replace github.com/wdcbot/qingfeng => gitee.com/xiaowan1997/qingfeng v1.6.7
 
-replace github.com/gorilla/websocket => github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
+replace github.com/gorilla/websocket => github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
