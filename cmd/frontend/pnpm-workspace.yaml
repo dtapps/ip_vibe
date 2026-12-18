@@ -8,4 +8,4 @@ allowBuilds:
 # glob@13 的内联产物里带着 minimatch 10 的漏洞代码，故一并抬到 glob@14（内联已修复版本）。
 overrides:
   minimatch: 11.0.13
-  glob: 14.0.9
+  glob: 15.0.5
