@@ -1,5 +1,5 @@
 
-FROM ghcr.io/dtapps/alpine:3.24.4
+FROM ghcr.io/dtapps/alpine:3.25.1
 
 # tzdata：Go 程序要靠系统时区库才能让 TZ=Asia/Shanghai 真正生效
 # ca-certificates：上报/通知走 HTTPS 时需要根证书
