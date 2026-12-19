@@ -23,21 +23,21 @@ require (
 	github.com/chenyahui/gin-cache v1.10.0
 	github.com/cloudflare/cloudflare-go/v6 v6.10.0
 	github.com/corazawaf/coraza-coreruleset v0.0.0-20240226094324-415b1017abdc
-	github.com/corazawaf/coraza/v3 v3.8.1
+	github.com/corazawaf/coraza/v3 v3.8.2
 	github.com/denisbrodbeck/machineid v1.0.1
 	github.com/dromara/carbon/v2 v2.7.2
 	github.com/dustin/go-humanize v1.1.0
 	github.com/envoyproxy/protoc-gen-validate v1.3.4
-	github.com/gin-contrib/cors v1.7.11
-	github.com/gin-contrib/gzip v1.2.10
-	github.com/gin-contrib/multitemplate v1.1.6
-	github.com/gin-contrib/requestid v1.0.10
+	github.com/gin-contrib/cors v1.7.12
+	github.com/gin-contrib/gzip v1.2.11
+	github.com/gin-contrib/multitemplate v1.1.7
+	github.com/gin-contrib/requestid v1.0.11
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-acme/lego/v5 v5.10.3
 	github.com/go-co-op/gocron/v2 v2.23.2
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.4
-	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0
+	github.com/grpc-ecosystem/grpc-gateway/v2 v2.35.0
 	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.224
 	github.com/inetaf/tcpproxy v0.0.0-20260515195445-c159a6051109
 	github.com/jdcloud-api/jdcloud-sdk-go v1.69.1
