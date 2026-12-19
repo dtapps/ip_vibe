@@ -75,6 +75,7 @@ github.com/alibabacloud-go/alibabacloud-gateway-spi v0.0.5 h1:zE8vH9C7JiZLNJJQ5O
 github.com/alibabacloud-go/alibabacloud-gateway-spi v0.0.5/go.mod h1:tWnyE9AjF8J8qqLk645oUmVUnFybApTQWklQmi5tY6g=
 github.com/alibabacloud-go/alidns-20150109/v5 v5.6.1 h1:8VFr+kjsEHlZ4nNLFDlQuXP0Tx3A68aPZrOm5hErggg=
 github.com/alibabacloud-go/alidns-20150109/v5 v5.6.1/go.mod h1:1tXuCJoXdeAY9uBxgJ6ZLbv+SOe/4SJhUMSNCz9pOng=
+github.com/alibabacloud-go/cdn-20180510/v10 v10.2.0/go.mod h1:7SB+T84HekL8AplRZY12Qu6ZKQl7llb3sSJD2PukeAg=
 github.com/alibabacloud-go/cdn-20180510/v9 v9.0.0 h1:HNutnXWhtfPUjlUEOfMvzqVXpQip11eqK4vSMM0o+UA=
 github.com/alibabacloud-go/cdn-20180510/v9 v9.0.0/go.mod h1:6UcbZ0B2z0B1mnquRrsB0vCKwNcgBJE70y3PIn3y0Eo=
 github.com/alibabacloud-go/darabonba-array v0.1.0/go.mod h1:BLKxr0brnggqOJPqT09DFJ8g3fsDshapUD3C3aOEFaI=
