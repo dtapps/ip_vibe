@@ -14,7 +14,7 @@ require (
 	entgo.io/ent v0.14.6
 	github.com/alibabacloud-go/alidns-20150109/v5 v5.6.1
 	github.com/alibabacloud-go/cdn-20180510/v9 v9.0.0
-	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.6
+	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7
 	github.com/alibabacloud-go/esa-20240910/v2 v2.48.0
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.10
@@ -38,7 +38,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.4
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0
-	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.224
+	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.228
 	github.com/inetaf/tcpproxy v0.0.0-20260515195445-c159a6051109
 	github.com/jdcloud-api/jdcloud-sdk-go v1.69.1
 	github.com/kingsoftcloud/sdk-go/v2 v2.2.133
@@ -56,7 +56,7 @@ require (
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234
 	github.com/tidwall/gjson v1.21.3
-	github.com/volcengine/volcengine-go-sdk v1.2.75
+	github.com/volcengine/volcengine-go-sdk v1.2.76
 	github.com/wdcbot/qingfeng v1.6.8
 	go.dtapp.net/library/contrib/http_log v1.0.13
 	go.dtapp.net/library/contrib/resty_log v1.0.18
