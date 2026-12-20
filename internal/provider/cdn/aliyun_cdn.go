@@ -9,7 +9,7 @@ import (
 	"vibe_ip/internal/provider"
 	"vibe_ip/internal/utils"
 
-	cdn20180510 "github.com/alibabacloud-go/cdn-20180510/v9/client"
+	cdn20180510 "github.com/alibabacloud-go/cdn-20180510/v10/client"
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
 	util "github.com/alibabacloud-go/tea-utils/v2/service"
 	"github.com/alibabacloud-go/tea/dara"
