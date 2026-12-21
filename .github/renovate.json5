@@ -1,13 +1,13 @@
 {
-  // 模板：Renovate 配置规范（renovate-config-spec）1.2.5
+  // 模板：Renovate 配置规范（renovate-config-spec）1.2.10
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   // IPVibe：使用 Mend 托管的 Renovate App（Community Cloud 免费版）。
   // 调度与鉴权由 App 提供，不再需要 Actions workflow 与 RENOVATE_TOKEN。
   // .github/dependabot.yml 保留原有四项，两套机器人同时生效：
   // 根 go.mod、cmd/frontend npm、GitHub Actions、.github/docker 与 .cnb/docker 的 Dockerfile。
   // 冷却时间按 manager 与 dependabot.yml 的 cooldown.default-days 对齐（见 packageRules）。
-  // .cnb/docker 的基础镜像在私有仓库 docker.cnb.cool，仓库级 Renovate 配置不存放凭据，
-  // 因此 Renovate 侧跳过该目录，只由 Dependabot 跟进。
+  // .cnb/docker 的基础镜像在私有仓库 docker.cnb.cool，凭据通过 hostRules 引用平台侧 secret
+  // （CNB_DOCKER_TOKEN，在 developer.mend.io Credentials 维护），Renovate 与 Dependabot 同时跟进。
   extends: ["config:recommended"],
   // 运行频率由托管 App 控制；这里不额外限制时段，每次运行按下方规则自动创建 PR。
   timezone: "Asia/Shanghai",
@@ -37,6 +37,21 @@
   // dependencies 与 dependabot.yml 同名（同一套标签）；renovate 用来区分来源，
   // 两个机器人同时生效时按这个标签能单独筛出 Renovate 开的 PR。
   labels: ["dependencies", "renovate"],
+  // 明文只在 developer.mend.io 的 Credentials 维护，仓库配置里只放引用（需先配好 CNB_DOCKER_TOKEN）。
+  hostRules: [
+    {
+      matchHost: "docker.cnb.build",
+      hostType: "docker",
+      username: "cnb",
+      password: "{{ secrets.CNB_DOCKER_TOKEN }}",
+    },
+    {
+      matchHost: "docker.cnb.cool",
+      hostType: "docker",
+      username: "cnb",
+      password: "{{ secrets.CNB_DOCKER_TOKEN }}",
+    },
+  ],
   enabledManagers: ["gomod", "npm", "github-actions", "dockerfile"],
   // 所有更新 PR 必须人工确认后再合并，不自动合并。
   automerge: false,
@@ -103,7 +118,11 @@
       groupName: "前端依赖（非 major）",
     },
     // pnpm 版本由统一 CI 镜像提供，package.json 的 packageManager 字段需人工评估后修改。
-    {matchManagers: ["npm"], matchDepTypes: ["packageManager"], enabled: false},
+    {
+      matchManagers: ["npm"],
+      matchDepTypes: ["packageManager"],
+      enabled: false,
+    },
     // ---------- GitHub Actions ----------
     {
       matchManagers: ["github-actions"],
@@ -117,27 +136,19 @@
       groupName: "GitHub Actions（非 major）",
     },
     // ---------- Docker ----------
-    // GitHub 侧 Dockerfile 的基础镜像来自公开 GHCR，Renovate 可直接跟进。
+    // GitHub 侧来自公开 GHCR、CNB 侧来自私有 docker.cnb.cool（凭据见 hostRules），两侧都由 Renovate 跟进。
     {
       matchManagers: ["dockerfile"],
-      matchFileNames: [".github/docker/**"],
+      matchFileNames: [".github/docker/**", ".cnb/docker/**"],
       addLabels: ["docker"],
       // 与 dependabot.yml dockerfile 的 cooldown.default-days: 0 对齐。
       minimumReleaseAge: "0 days",
     },
     {
       matchManagers: ["dockerfile"],
-      matchFileNames: [".github/docker/**"],
+      matchFileNames: [".github/docker/**", ".cnb/docker/**"],
       matchUpdateTypes: ["minor", "patch", "digest"],
       groupName: "Docker 基础镜像（非 major）",
-    },
-    // CNB 侧基础镜像来自私有仓库 docker.cnb.cool，需要 CNB_DOCKER_TOKEN 才能列出标签；
-    // 凭据由 dependabot.yml 的 registries 提供，仓库级 Renovate 配置不存放凭据，
-    // 因此这部分交给 Dependabot 更新，Renovate 跳过以避免拉取失败刷错误。
-    {
-      matchManagers: ["dockerfile"],
-      matchFileNames: [".cnb/docker/**"],
-      enabled: false,
     },
   ],
 }
