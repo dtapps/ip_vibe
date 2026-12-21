@@ -15,7 +15,6 @@ require (
 	github.com/alibabacloud-go/alidns-20150109/v5 v5.6.1
 	github.com/alibabacloud-go/cdn-20180510/v10 v10.2.0
 	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.6
-	github.com/alibabacloud-go/esa-20240910/v2 v2.48.0
 	github.com/alibabacloud-go/esa-20240910/v3 v3.14.4
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.10

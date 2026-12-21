@@ -14,7 +14,7 @@ import (
 	"vibe_ip/internal/utils"
 
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
-	esa20240910 "github.com/alibabacloud-go/esa-20240910/v2/client"
+	esa20240910 "github.com/alibabacloud-go/esa-20240910/v3/client"
 	util "github.com/alibabacloud-go/tea-utils/v2/service"
 	"github.com/alibabacloud-go/tea/dara"
 	"github.com/alibabacloud-go/tea/tea"
