@@ -14,12 +14,12 @@ require (
 	entgo.io/ent v0.14.6
 	github.com/alibabacloud-go/alidns-20150109/v5 v5.6.1
 	github.com/alibabacloud-go/cdn-20180510/v10 v10.2.0
-	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.6
+	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7
 	github.com/alibabacloud-go/esa-20240910/v3 v3.14.4
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.10
 	github.com/aliyun/credentials-go v1.4.15
-	github.com/baidubce/bce-sdk-go v0.9.280
+	github.com/baidubce/bce-sdk-go v0.9.281
 	github.com/chenyahui/gin-cache v1.10.0
 	github.com/cloudflare/cloudflare-go/v7 v7.16.0
 	github.com/corazawaf/coraza-coreruleset v0.0.0-20240226094324-415b1017abdc
@@ -56,7 +56,7 @@ require (
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234
 	github.com/tidwall/gjson v1.21.3
-	github.com/volcengine/volcengine-go-sdk v1.2.75
+	github.com/volcengine/volcengine-go-sdk v1.2.76
 	github.com/wdcbot/qingfeng v1.6.8
 	go.dtapp.net/library/contrib/http_log v1.0.13
 	go.dtapp.net/library/contrib/resty_log v1.0.18
