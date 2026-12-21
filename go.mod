@@ -21,7 +21,6 @@ require (
 	github.com/aliyun/credentials-go v1.4.15
 	github.com/baidubce/bce-sdk-go v0.9.280
 	github.com/chenyahui/gin-cache v1.10.0
-	github.com/cloudflare/cloudflare-go/v6 v6.10.0
 	github.com/cloudflare/cloudflare-go/v7 v7.16.0
 	github.com/corazawaf/coraza-coreruleset v0.0.0-20240226094324-415b1017abdc
 	github.com/corazawaf/coraza/v3 v3.8.1

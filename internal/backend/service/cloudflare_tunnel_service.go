@@ -12,7 +12,7 @@ import (
 	"vibe_ip/internal/helper/sys_env"
 	"vibe_ip/internal/types"
 
-	"github.com/cloudflare/cloudflare-go/v6/zero_trust"
+	"github.com/cloudflare/cloudflare-go/v7/zero_trust"
 	"go.dtapp.net/library/contrib/http_log"
 	"go.dtapp.net/library/utils/gomd5"
 )
