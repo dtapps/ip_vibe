@@ -268,7 +268,7 @@ func (p *HuaweiCDNProvider) Update(ctx context.Context, domain_name string, sub_
 			sources = append(sources, model.SourcesRequestBody{
 				IpOrDomain:    originValue,
 				OriginType:    model.GetSourcesRequestBodyOriginTypeEnum().IPADDR,
-				ActiveStandby: int32(1),
+				ActiveStandby: utils.Int32ToPtr(1),
 			})
 		}
 
