@@ -45,7 +45,6 @@ require (
 	github.com/miekg/dns v1.1.74
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/qiniu/go-sdk/v7 v7.33.0
-	github.com/shirou/gopsutil/v3 v3.24.5
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/spf13/cast v1.10.0
 	github.com/swaggo/files v1.0.1
@@ -115,6 +114,7 @@ require (
 	github.com/cloudwego/base64x v0.1.7 // indirect
 	github.com/corazawaf/libinjection-go v0.3.7 // indirect
 	github.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/gin-contrib/sse v1.2.1 // indirect
 	github.com/go-acme/alidns-20150109/v5 v5.6.1 // indirect
