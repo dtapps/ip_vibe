@@ -692,10 +692,6 @@ github.com/segmentio/encoding v0.5.4 h1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfv
 github.com/segmentio/encoding v0.5.4/go.mod h1:HS1ZKa3kSN32ZHVZ7ZLPLXWvOVIiZtyJnO1gPH1sKt0=
 github.com/shirou/gopsutil/v4 v4.26.11 h1:o1ZqIGUDTc3L0t245IEnQI3Yso8EVFunN/Kb2DpqTsc=
 github.com/shirou/gopsutil/v4 v4.26.11/go.mod h1:hBBe7kP+fLoN6mB78ZXDHZ2sYFI25yHyrErDVCvNb2M=
-github.com/shoenig/go-m1cpu v0.2.4 h1:F5esY3x6L2iIxmqHnMZ5afJwXBy573/fwkPgvatExgE=
-github.com/shoenig/go-m1cpu v0.2.4/go.mod h1:38ReYghj5Sqaa2nPBh2aJAHyFSi2vpTQJLM7TFJRxNM=
-github.com/shoenig/test v1.13.2 h1:SaGxHxg7xkRuKuNtuFmHf0LgNGaAgcBT7HN4WHCKfqU=
-github.com/shoenig/test v1.13.2/go.mod h1:MKmiRyEeuFl8y9PCoThaRDgYQZeWBhRQlH99poXz5LI=
 github.com/shopspring/decimal v1.4.0/go.mod h1:gawqmDU56v4yIKSwfBSFip1HdCCXN8/+DMd9qYNcwME=
 github.com/shurcooL/sanitized_anchor_name v1.0.0/go.mod h1:1NzhyTcUVG4SuEtjjoZeVRXNmyL/1OwPU0+IJeTBvfc=
 github.com/sirupsen/logrus v1.2.0/go.mod h1:LxeOpSwHxABJmUn/MG1IvRgCAasNZTLOkJPxbbu5VWo=
@@ -754,8 +750,8 @@ github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230 h1:lBBQ
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230/go.mod h1:/tRCSvSVfEIFFW3dJ+tQT/SGjINAxPiuicLstxTLFyA=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234 h1:BuszqIG6sc2mq3jaH2j9B6N7YTZyHIa83jpNNC+NaCo=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234/go.mod h1:Ioo15IiIhvNGdF5q6a5g0+56j8OEqpKy2+hbW/prFTU=
-github.com/tidwall/gjson v1.21.3 h1:bYKfzcNCbYJyQCX44C/UlsyOWjKG4rg9hYh91T7ciyk=
-github.com/tidwall/gjson v1.21.3/go.mod h1:2lzFEfO3s+sujI1DYgqJRVT9q7qPeyGqJR4dB42gOO4=
+github.com/tidwall/gjson v1.22.0 h1:6rMsw7zZ7eROdeuz1bu+TZHozEk0Vxqj9fSNzQ+bbB4=
+github.com/tidwall/gjson v1.22.0/go.mod h1:2lzFEfO3s+sujI1DYgqJRVT9q7qPeyGqJR4dB42gOO4=
 github.com/tidwall/match v1.2.0 h1:0pt8FlkOwjN2fPt4bIl4BoNxb98gGHN2ObFEDkrfZnM=
 github.com/tidwall/match v1.2.0/go.mod h1:eRSPERbgtNPcGhD8UCthc6PmLEQXEWd3PRB5JTxsfmM=
 github.com/tidwall/pretty v1.3.1 h1:TBuZXNmU9DsDuXrAiC6bro5cHyfNTkcEkyJSbX7tsxs=
