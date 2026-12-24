@@ -12,7 +12,7 @@ ignore ./sql
 
 require (
 	entgo.io/ent v0.14.6
-	github.com/alibabacloud-go/alidns-20150109/v5 v5.6.1
+	github.com/alibabacloud-go/alidns-20150109/v5 v5.6.2
 	github.com/alibabacloud-go/cdn-20180510/v10 v10.2.0
 	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7
 	github.com/alibabacloud-go/esa-20240910/v3 v3.14.4
@@ -52,7 +52,7 @@ require (
 	github.com/swaggo/swag v1.16.6
 	github.com/swaggo/swag/v2 v2.0.0-rc6
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/cdn v1.3.173
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.236
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.239
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234
 	github.com/tidwall/gjson v1.22.0
