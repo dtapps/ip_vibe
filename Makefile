@@ -378,13 +378,17 @@ GORELEASER_CURRENT_TAG = $(patsubst refs/tags/%,%,$(VERSION))
 
 # RawVersion：去掉 tag 的 v 前缀，连字符原样保留。六种 tag 形态都在这里：
 #   1.2.3 / 1.2.3-rc.1 / 1.2.3-beta.1 / 1.2.3-alpha.1 / 1.2.3-nightly.20260101 / 20260101123456
+# 二进制的 buildinfo、前端 package.json、以及按 RawVersion 命名的产物都用它。
 GORELEASER_RAW_VERSION = $(shell printf '%s' '$(GORELEASER_CURRENT_TAG)' | sed -E 's/^[vV]//')
 
 # 各格式的包版本，规则集中写在这里，下游直接用变量：
-#   deb / rpm   ：- 换成 .。1.2.3-rc.1 → 1.2.3.rc.1
-#   apk         ：预发布后缀必须带数字，_rc1 / _beta1 / _alpha1；nightly 落成 _pre + 日期
-#   pkg.tar.zst ：pkgver 不能有 -，也不能带点号后缀，写成粘连形式 1.2.3rc1
-# 时间戳版（v20260101123456）没有连字符，不会被上面规则改写，各格式原样透传。
+#   deb / rpm   ：- 换成 .。1.2.3-rc.1 → 1.2.3.rc.1，1.2.3-nightly.20260101 → 1.2.3.nightly.20260101
+#                 包内字段的 ~ 由 nfpm 从 .Version 自己转，这里只给文件名用的写法
+#   apk         ：_ 后缀只能是字母词 + 数字，点号只能跟在数字后。1.2.3-rc.1 → 1.2.3_rc1；
+#                 nightly 用预发布词 pre 承接日期，1.2.3-nightly.20260101 → 1.2.3_pre20260101
+#   pkg.tar.zst ：文件名版本不能有 -，也不能带点号后缀，写成粘连形式 1.2.3rc1 / 1.2.3nightly20260101
+# 时间戳版（v20260101123456）没有连字符，上面三条规则都不会改它，各格式原样透传 20260101123456
+# LINUX_PACMAN_VERSION 供 archlinux（pkg.tar.zst）用（架构范围见 spec §4.1）。
 GORELEASER_LINUX_DEB_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)' | sed -E 's/-/./g')
 GORELEASER_LINUX_RPM_VERSION = $(GORELEASER_LINUX_DEB_VERSION)
 GORELEASER_LINUX_APK_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)' | sed -E -e 's/-nightly\.([0-9]+)$$/_pre\1/' -e 's/-(alpha|beta|rc)\.([0-9]+)$$/_\1\2/')
@@ -397,17 +401,17 @@ GORELEASER_LINUX_PACMAN_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)
 # 4 种系统包（nfpms 段 deb / rpm / apk / archlinux），分别消费上面
 # LINUX_DEB_VERSION / LINUX_RPM_VERSION / LINUX_APK_VERSION / LINUX_PACMAN_VERSION。
 
-# ===== UPX 压缩（默认开启）=====
+# ===== UPX 压缩（默认关闭）=====
 # GORELEASER_UPX_LINUX_ENABLED / GORELEASER_UPX_WINDOWS_ENABLED / GORELEASER_UPX_DARWIN_ENABLED
-# 分别控制三个平台：linux / windows 默认开启，darwin 默认关闭；关闭任一平台用 GORELEASER_UPX_<PLATFORM>_ENABLED=false。
+# 分别控制三个平台：linux / windows / darwin 均默认关闭；开启任一平台用 GORELEASER_UPX_<PLATFORM>_ENABLED=true。
 # GORELEASER_UPX_COMPRESS=auto|default|1|9|best（默认 auto）：auto 下 snapshot 目标与
 # tag 含 -nightly. 的版本用 1（快），其余用 default（UPX 官方默认，省略 compress）；
 # 显式赋值优先，snapshot 目标也不覆盖显式值。
 # 等级在 Makefile 里算好后注入 UPX_LINUX_ENABLED / UPX_LEVEL / UPX_WINDOWS_ENABLED / UPX_WINDOWS_LEVEL /
 # UPX_DARWIN_ENABLED / UPX_DARWIN_LEVEL。
-GORELEASER_UPX_LINUX_ENABLED ?= true
-GORELEASER_UPX_WINDOWS_ENABLED ?= true
-GORELEASER_UPX_DARWIN_ENABLED ?= true
+GORELEASER_UPX_LINUX_ENABLED ?= false
+GORELEASER_UPX_WINDOWS_ENABLED ?= false
+GORELEASER_UPX_DARWIN_ENABLED ?= false
 GORELEASER_UPX_COMPRESS ?= auto
 GORELEASER_UPX_AUTO_LEVEL = $(if $(findstring -nightly.,$(GORELEASER_RAW_VERSION)),1,default)
 GORELEASER_UPX_LEVEL = $(if $(filter auto,$(GORELEASER_UPX_COMPRESS)),$(GORELEASER_UPX_AUTO_LEVEL),$(GORELEASER_UPX_COMPRESS))

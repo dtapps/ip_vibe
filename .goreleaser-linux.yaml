@@ -1,4 +1,4 @@
-# GoReleaser 打包规范（goreleaser-packaging-spec）
+# GoReleaser 打包规范（goreleaser-packaging-spec）1.2.9
 # GoReleaser 配置：IPVibeBackend / IPVibeReporter / IPVibeForwarder 打包入口。
 #
 # 产物命名契约（goreleaser-packaging-spec）：
@@ -99,9 +99,9 @@ builds:
       - -buildvcs=false
     ldflags: *ldflags
 
-# UPX 默认开启（linux / windows），关闭用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false / GORELEASER_UPX_WINDOWS_ENABLED=false。
+# UPX 默认关闭（linux / windows），开启用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=true / GORELEASER_UPX_WINDOWS_ENABLED=true。
 # 平台独立开关：GORELEASER_UPX_LINUX_ENABLED / GORELEASER_UPX_WINDOWS_ENABLED / GORELEASER_UPX_DARWIN_ENABLED，
-# linux / windows 默认开启；darwin 出于稳定与安全考虑默认关闭。
+# 三个平台均默认关闭。
 # 等级由 Makefile 计算后注入：default 档省略 compress（UPX 官方默认）；找不到 upx 时 GoReleaser 自动跳过。
 upx:
   - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'

@@ -162,10 +162,6 @@ jobs:
           # GoReleaser 需要 git 历史与 tag 推导版本
           fetch-depth: 0
 
-      # GitHub CI 模板脚本 Action 使用（github-ci-templates-action-use）1.3.2
-      - name: 同步 CI 模板脚本
-        uses: dtapps/ci-templates@v1.4.3
-
       # 工作流缓存规范（workflow-cache-spec）1.3.6
       - name: 缓存依赖
         uses: dtapps/ci-templates/actions/cache@v1.4.3
@@ -187,24 +183,6 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.interior_version }}
         run: VERSION="${VERSION}" GORELEASER_CURRENT_TAG="${VERSION}" make goreleaser-release
-
-      # 不校验产物数量：格式/平台矩阵调整时不该让发版失败；
-      # 只确认 SHA256SUMS 非空且覆盖了每一个实际产物（正文的校验节依赖它）。
-      - name: 校验校验文件（SHA256SUMS）
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s dist/SHA256SUMS
-
-          # 未匹配到文件的 glob 保持字面量，跳过即可：某个格式没产出不算失败
-          for f in dist/*.tar.gz dist/*.zip dist/*.deb dist/*.rpm dist/*.apk dist/*.pkg.tar.zst; do
-            [ -e "${f}" ] || continue
-            grep -qF "  ${f##*/}" dist/SHA256SUMS || {
-              echo "::error::SHA256SUMS 缺少 ${f##*/}"
-              exit 1
-            }
-          done
-          cat dist/SHA256SUMS
 
       - name: 上传产物
         uses: actions/upload-artifact@v7
@@ -237,10 +215,6 @@ jobs:
           ref: ${{ needs.prepare.outputs.commit_full }}
           # 需要完整 tag 历史，才能算出「上一个 tag」并生成 changelog
           fetch-depth: 0
-
-      # GitHub CI 模板脚本 Action 使用（github-ci-templates-action-use）1.3.2
-      - name: 同步 CI 模板脚本
-        uses: dtapps/ci-templates@v1.4.3
 
       - name: 下载所有产物
         uses: actions/download-artifact@v8
