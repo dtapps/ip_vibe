@@ -11,8 +11,7 @@ import (
 	cache "github.com/chenyahui/gin-cache"
 	"github.com/chenyahui/gin-cache/persist"
 	"github.com/gin-gonic/gin"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 	"github.com/wdcbot/qingfeng"
 )
 
@@ -425,9 +424,9 @@ func (m *GinServerManager) setupSwaggerRouter() {
 			ctx.String(200, docs_3.SwaggerInfo.ReadDoc())
 		})
 		// 配置 Swagger 页面
-		swaggerGroup.GET("/:any", ginSwagger.WrapHandler(swaggerFiles.Handler,
-			ginSwagger.URL("/swagger/docs_2/doc.json"),
-		))
+		swaggerGroup.GET("/:any", gin.WrapH(httpSwagger.Handler(
+			httpSwagger.URL("/swagger/docs_2/doc.json"),
+		)))
 	}
 
 	// 新 Swagger 路由
