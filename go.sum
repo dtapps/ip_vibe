@@ -799,8 +799,8 @@ github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.173/go.mod 
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.186/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.230/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.234/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.239 h1:PhZ1w402dt4oOEUiusRUOreMVTBlGAp+Rjf0h98euTc=
-github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.239/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.240 h1:Z1EHdFTIhrPlVbshvRmEhSMb8MejXhlCBPYSIfWCtzM=
+github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.240/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230 h1:lBBQS+MPT6tJBvI2MkghcjWgAjEbYqhN/YrayRlJONs=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230/go.mod h1:/tRCSvSVfEIFFW3dJ+tQT/SGjINAxPiuicLstxTLFyA=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234 h1:BuszqIG6sc2mq3jaH2j9B6N7YTZyHIa83jpNNC+NaCo=
@@ -837,8 +837,8 @@ github.com/valllabh/ocsf-schema-golang v1.0.3/go.mod h1:sZ3as9xqm1SSK5feFWIR2CuG
 github.com/volcengine/volc-sdk-golang v1.0.23/go.mod h1:AfG/PZRUkHJ9inETvbjNifTDgut25Wbkm2QoYBTbvyU=
 github.com/volcengine/volc-sdk-golang v1.0.259 h1:71fyaIATcHkPICuVliAvKbyqbDGb7vA3MOKwNl57fbs=
 github.com/volcengine/volc-sdk-golang v1.0.259/go.mod h1:zHJlaqiMbIB+0mcrsZPTwOb3FB7S/0MCfqlnO8R7hlM=
-github.com/volcengine/volcengine-go-sdk v1.2.76 h1:hYF4/cvmH6WdX87zJXm/SyfHzEv4a4wECeIgAZHGtt8=
-github.com/volcengine/volcengine-go-sdk v1.2.76/go.mod h1:DURKPVQ8Rsi4OQu4/NPjUyjla3MeHPgXT/qV+400fAw=
+github.com/volcengine/volcengine-go-sdk v1.2.77 h1:BMxBeN/qb/Y+577+G4BHhIRdFgxVd+eaGOnYMhySZKU=
+github.com/volcengine/volcengine-go-sdk v1.2.77/go.mod h1:DURKPVQ8Rsi4OQu4/NPjUyjla3MeHPgXT/qV+400fAw=
 github.com/wasilibs/go-sql-formatter/v15 v15.10.1 h1:NnIr6B0FqhzvHpm255xcPsBMGVATIzYO9uq/rXW112o=
 github.com/wasilibs/go-sql-formatter/v15 v15.10.1/go.mod h1:mbXEBZ1z5DmoJuHla4LtkCkrirxNw8gJGTVkks65+l4=
 github.com/xdg-go/pbkdf2 v1.0.0/go.mod h1:jrpuAogTd400dnrH08LKmI/xc1MbPOebTwRqcT5RDeI=
