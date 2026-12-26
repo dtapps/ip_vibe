@@ -54,7 +54,7 @@ require (
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.240
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.234
-	github.com/tidwall/gjson v1.22.0
+	github.com/tidwall/gjson v1.22.2
 	github.com/volcengine/volcengine-go-sdk v1.2.77
 	github.com/wdcbot/qingfeng v1.6.8
 	go.dtapp.net/library/contrib/http_log v1.0.13
@@ -365,8 +365,8 @@ require (
 	github.com/swaggo/files/v2 v2.0.2 // indirect
 	github.com/tetafro/godot v1.5.6 // indirect
 	github.com/tetratelabs/wazero v1.12.0 // indirect
-	github.com/tidwall/match v1.2.0 // indirect
-	github.com/tidwall/pretty v1.3.1 // indirect
+	github.com/tidwall/match v1.2.3 // indirect
+	github.com/tidwall/pretty v1.3.2 // indirect
 	github.com/tidwall/sjson v1.2.11 // indirect
 	github.com/timakin/bodyclose v0.0.0-20260723120731-857993a2939c // indirect
 	github.com/timonwong/loggercheck v0.13.0 // indirect
