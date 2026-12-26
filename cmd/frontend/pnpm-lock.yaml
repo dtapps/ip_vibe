@@ -182,8 +182,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  minimatch: 11.0.22
-  glob: 15.0.10
+  minimatch: 11.0.23
+  glob: 15.0.12
 
 importers:
 
