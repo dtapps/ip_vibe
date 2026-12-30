@@ -182,8 +182,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  minimatch: 11.0.22
-  glob: 15.0.10
+  minimatch: 11.0.30
+  glob: 15.0.18
 
 importers:
 
@@ -194,7 +194,7 @@ importers:
         version: 1.9.2(tailwindcss@4.3.5)
       '@iconify-json/lucide':
         specifier: ^1.2.158
-        version: 1.2.169
+        version: 1.2.170
       '@tailwindcss/cli':
         specifier: ^4.3.5
         version: 4.3.5
@@ -221,7 +221,7 @@ importers:
         version: 4.1.0
       knip:
         specifier: ^6.48.0
-        version: 6.58.0
+        version: 6.59.0
       loadjs:
         specifier: ^4.3.0
         version: 4.3.0
@@ -287,8 +287,8 @@ packages:
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
-  '@iconify-json/lucide@1.2.169':
-    resolution: {integrity: sha512-GnhLzCgHttslo1V6BpHHDVh12jlEoG0xkpSxrCjMU4k3iJBBeWrOudNNgc6xmfDZ3NDc8LSy2kOrsGmwNgI9TQ==}
+  '@iconify-json/lucide@1.2.170':
+    resolution: {integrity: sha512-IgddReMgIS5/i16aP+ZEgSMHIbP4Vdzl3QBLuCygEykxo5fgz4xW/t/0Rf/Ny76vOSkkSM3DG3Un+tSXw+EVgQ==}
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -1002,8 +1002,8 @@ packages:
   js-tokens@10.0.1:
     resolution: {integrity: sha512-XMt+uh+yEs6srFvEb/pEe4IMvbtoXVdNxF7lZFU+I9sdWI641L97L+gXQMTGm1x3RjPUVizNVjHueclXr0U7sw==}
 
-  knip@6.58.0:
-    resolution: {integrity: sha512-8nsR2coSp3AS4uFclRFVX5DOAS3Fi9SFhPUj3ztW2M+xKzfVP7xXqx9drWlcOFj9hLACQt6rhVtmcjCiiGIHpg==}
+  knip@6.59.0:
+    resolution: {integrity: sha512-go++yOJs8hIFiCAz/XqazSyreUFOhv/daDOVhSqv6eL3P0ZI6iSHqRq7NneMVmuflP3HnZoOlCGoR++1ZzE9qw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -1381,7 +1381,7 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@iconify-json/lucide@1.2.169':
+  '@iconify-json/lucide@1.2.170':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -1892,7 +1892,7 @@ snapshots:
 
   js-tokens@10.0.1: {}
 
-  knip@6.58.0:
+  knip@6.59.0:
     dependencies:
       formatly: 0.14.0
       get-tsconfig: 4.14.8
