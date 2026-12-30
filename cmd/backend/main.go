@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"embed"
 	"fmt"
 	"log/slog"
 	"os"
@@ -24,9 +23,6 @@ import (
 	"vibe_ip/internal/manager/mixed_manager"
 	"vibe_ip/internal/mcp_server"
 )
-
-//go:embed templates static
-var embeddedFiles embed.FS
 
 // @title			IPVibe
 // @version		dev

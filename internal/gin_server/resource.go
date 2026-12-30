@@ -583,17 +583,13 @@ func (m *GinServerManager) getTemplateFuncMap() template.FuncMap {
 func (m *GinServerManager) InitResource(ctx context.Context, embeddedFiles embed.FS) {
 	funcMap := m.getTemplateFuncMap()
 
-	// 判断是否为开发模式
-	devMode := m.config.Version == "dev"
-	if devMode {
-		// 开发环境：读取本地磁盘
-		m.engine.HTMLRender = m.loadTemplates(m.logger, "cmd/backend/templates", funcMap)
-		m.engine.StaticFS("/static", http.Dir("cmd/backend/static"))
-	} else {
-		// 生产环境：读取 embed.FS
+	if _, err := fs.Stat(embeddedFiles, "static"); err == nil {
 		m.engine.HTMLRender = m.loadTemplatesFS(m.logger, embeddedFiles, funcMap)
 		staticFS, _ := fs.Sub(embeddedFiles, "static")
 		m.engine.StaticFS("/static", http.FS(staticFS))
+	} else {
+		m.engine.HTMLRender = m.loadTemplates(m.logger, "cmd/backend/templates", funcMap)
+		m.engine.StaticFS("/static", http.Dir("cmd/backend/static"))
 	}
 }
 

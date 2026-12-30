@@ -25,7 +25,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, '**/index.test.js'],
     coverage: {
       provider: 'v8',
-      reporter: ['lcov', 'text', 'json-summary'],
+      reporter: ['lcov', 'text', 'json-summary', 'cobertura'],
       reportsDirectory: './frontend/coverage',
       include: list(process.env.VITEST_COVER_INCLUDE, ['backend/static/js/**/*.js']),
       exclude: list(process.env.VITEST_COVER_EXCLUDE, ['backend/static/libs/**']),
