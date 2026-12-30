@@ -183,7 +183,7 @@ settings:
 
 overrides:
   minimatch: 11.0.30
-  glob: 15.0.18
+  glob: 15.0.19
 
 importers:
 
