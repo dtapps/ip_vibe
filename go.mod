@@ -30,7 +30,7 @@ require (
 	github.com/envoyproxy/protoc-gen-validate v1.3.4
 	github.com/gin-contrib/cors v1.7.12
 	github.com/gin-contrib/gzip v1.2.12
-	github.com/gin-contrib/multitemplate v1.1.7
+	github.com/gin-contrib/multitemplate v1.1.8
 	github.com/gin-contrib/requestid v1.0.12
 	github.com/gin-gonic/gin v1.13.0
 	github.com/go-acme/lego/v5 v5.10.3
