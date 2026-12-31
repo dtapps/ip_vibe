@@ -444,6 +444,8 @@ replace github.com/wdcbot/qingfeng => gitee.com/xiaowan1997/qingfeng v1.6.7
 
 replace github.com/gorilla/websocket => github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 
+replace github.com/kaptinlin/jsonschema => github.com/kaptinlin/jsonschema v0.4.6
+
 tool (
 	github.com/Kunde21/markdownfmt/v3/cmd/markdownfmt
 	github.com/boumenot/gocover-cobertura
