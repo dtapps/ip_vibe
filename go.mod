@@ -23,7 +23,7 @@ require (
 	github.com/chenyahui/gin-cache v1.10.0
 	github.com/cloudflare/cloudflare-go/v7 v7.16.0
 	github.com/corazawaf/coraza-coreruleset v0.0.0-20240226094324-415b1017abdc
-	github.com/corazawaf/coraza/v3 v3.8.1
+	github.com/corazawaf/coraza/v3 v3.9.0
 	github.com/denisbrodbeck/machineid v1.0.1
 	github.com/dromara/carbon/v2 v2.7.3
 	github.com/dustin/go-humanize v1.1.0
