@@ -394,8 +394,8 @@ github.com/gabriel-vasile/mimetype v1.4.16/go.mod h1:3oFFwxX8kTklZwzIl2aQEDZT0lK
 github.com/ghodss/yaml v1.0.0/go.mod h1:4dBDuWmgqj2HViK6kFavaiC9ZROes6MMH2rRYeMEF04=
 github.com/ghostiam/protogetter v1.0.2 h1:LODUypum0pUnmBE/PD3hll7vkX5OzSDy/ZMoofsDrU8=
 github.com/ghostiam/protogetter v1.0.2/go.mod h1:m/nMpC841v/KHpw7J3+R6h4aEStoeOPsGyU/HeNoPYY=
-github.com/gin-contrib/cors v1.7.12 h1:WuCiIUi0ZLjYiFUqP+/5bHYMtjzSeIVvs7jw2qBkmLc=
-github.com/gin-contrib/cors v1.7.12/go.mod h1:oNYQEiPpOdET8sYXxQPqXMoU7HJv4frcm8br19plLNU=
+github.com/gin-contrib/cors v1.7.13 h1:GJCgMjnoaUnFRdf7nO5ZtZbVgcUPm8kVGCE8jYzFew4=
+github.com/gin-contrib/cors v1.7.13/go.mod h1:n0+Jvrf+Vu5q/TaFxxkdf56jECapXLuyFoBvkh+++XI=
 github.com/gin-contrib/gzip v1.2.12 h1:TT8EYQFau4nY3L2d+KU5HCmcsxGK6F8Iq9URtqrIJtE=
 github.com/gin-contrib/gzip v1.2.12/go.mod h1:3eEu9y+TfuswSprYLSuTF8G/hwbClnEz9kFRNgdDS4E=
 github.com/gin-contrib/multitemplate v1.1.8 h1:hkqkEk6AvvFggadyoodtPcnpWGEjQ1c5N6y4lwczIeY=
