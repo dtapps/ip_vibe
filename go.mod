@@ -45,7 +45,7 @@ require (
 	github.com/miekg/dns v1.1.75
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/qiniu/go-sdk/v7 v7.33.0
-	github.com/shirou/gopsutil/v4 v4.26.11
+	github.com/shirou/gopsutil/v4 v4.26.12
 	github.com/spf13/cast v1.11.0
 	github.com/swaggo/http-swagger/v2 v2.0.2
 	github.com/swaggo/swag v1.16.6
@@ -54,7 +54,7 @@ require (
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.243
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/dnspod v1.3.230
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/teo v1.3.241
-	github.com/tidwall/gjson v1.22.3
+	github.com/tidwall/gjson v1.22.4
 	github.com/volcengine/volcengine-go-sdk v1.2.81
 	github.com/wdcbot/qingfeng v1.6.8
 	go.dtapp.net/library/contrib/http_log v1.0.13
@@ -248,8 +248,6 @@ require (
 	github.com/gostaticanalysis/comment v1.5.0 // indirect
 	github.com/gostaticanalysis/forcetypeassert v0.2.0 // indirect
 	github.com/gostaticanalysis/nilerr v0.1.2 // indirect
-	github.com/gotnospirit/makeplural v0.0.0-20180622080156-a5f48d94d976 // indirect
-	github.com/gotnospirit/messageformat v0.0.0-20221001023931-dfe49f1eb092 // indirect
 	github.com/hashicorp/go-immutable-radix/v2 v2.1.0 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
@@ -257,8 +255,8 @@ require (
 	github.com/hashicorp/hcl/v2 v2.25.0 // indirect
 	github.com/hexops/gotextdiff v1.0.3 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/itchyny/go-yaml v0.0.0-20261030110000-18a91f8189a6 // indirect
-	github.com/itchyny/gojq v0.12.21 // indirect
+	github.com/itchyny/go-yaml v0.0.0-20261224000000-afe27545c775 // indirect
+	github.com/itchyny/gojq v0.12.22 // indirect
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
 	github.com/jellydator/ttlcache/v2 v2.11.1 // indirect
 	github.com/jgautheron/goconst v1.11.0 // indirect
@@ -267,7 +265,7 @@ require (
 	github.com/jonboulle/clockwork v0.5.0 // indirect
 	github.com/json-iterator/go v1.1.13-0.20220915233716-71ac16282d12 // indirect
 	github.com/julz/importas v0.2.0 // indirect
-	github.com/kaptinlin/go-i18n v0.1.4 // indirect
+	github.com/kaptinlin/jsonpointer v0.4.28 // indirect
 	github.com/kaptinlin/jsonschema v0.9.10 // indirect
 	github.com/karamaru-alpha/copyloopvar v1.2.2 // indirect
 	github.com/kisielk/errcheck v1.30.0 // indirect
@@ -446,7 +444,7 @@ replace github.com/wdcbot/qingfeng => gitee.com/xiaowan1997/qingfeng v1.6.7
 
 replace github.com/gorilla/websocket => github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 
-replace github.com/kaptinlin/jsonschema => github.com/kaptinlin/jsonschema v0.4.6
+replace github.com/kaptinlin/jsonschema => github.com/kaptinlin/jsonschema v0.9.15
 
 tool (
 	github.com/Kunde21/markdownfmt/v3/cmd/markdownfmt
